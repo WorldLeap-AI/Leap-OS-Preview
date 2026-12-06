@@ -1,0 +1,4 @@
+frozen 2026-11-11 00:47:08 scripts=make_kong
+
+fix_o3 code copy w3: w1 (= the scoring snapshot, byte copy) + rdskills/skills.py with the lib_finish work_until_done block appended (md5 d486e63f3f7c5f3d1ff97b0fe7e105a3) + rdskills/scripts/{_make_kong_see.py,make_kong.py} from new/
+frozen 2026-11-18 21:17:06 as make_kong_V2R by acct2 fix_o3: copied byte for byte from kt4 /root/robodojo/tasks/fix_o3/make_kong/w3 (the candidate named in the criterion, REPORTS 2026-11-18 15:51 acct2 fix_o3 info; held-out REPORTS 21:2x heldout: seed 105 + 106 L0-29, V1R 59/60, w3 60/60, passed the non-inferiority bounds). w3 = skills/versions/make_kong_V1R byte for byte + rdskills/scripts/{make_kong.py,_make_kong_see.py} (fix list items, see ~/robodojo-acct2/fix/fix_o3/STATUS.md) + rdskills/skills.py with the lib_finish work_until_done block (08:06 version, md5 d486e63f) appended. Not made by tools/freeze.sh.

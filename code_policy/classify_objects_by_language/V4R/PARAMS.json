@@ -1,0 +1,4 @@
+{"empty_check": 1, "miss_refind": 1, "refind_keep": 1, "pick_retries": 0, "avoid_bad": 1, "cont_clear": 1, "cont_shrink": 0.015,
+ "relay_gap": 0.12, "relay_defer": 1, "relay_hold": 1, "relay_look": 1, "relay_back": 1, "steal": 2,
+ "home_steps": 25, "job_steps": 100, "rounds": 5, "round_margin": 20,
+ "rel_open": 0.015, "v_carry": 2.0, "v_wide": 0.75, "thin_read": 0.008, "cont_margin": -0.02}

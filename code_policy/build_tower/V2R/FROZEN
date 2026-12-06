@@ -1,0 +1,2 @@
+frozen 2026-11-18 21:25:48 candidate build_tower/c1 from build_tower/w1 (fix_o5); base snapshot frozen 2026-11-10 21:26:42 scripts=build_tower
+V2R = a byte copy of tasks/fix_o5/build_tower/c1 (the held-out arm), copied 2026-11-19 00:31:25 CST by acct2 fix_o5; MD5SUMS unchanged

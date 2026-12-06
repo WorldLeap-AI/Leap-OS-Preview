@@ -1,0 +1,2 @@
+candidate 2026-11-18 16:31:28 from versions/put_bottles_into_dustbin_V4R + until_done_block.py (d486e63f) + _put_bottles_into_dustbin_geom.py _put_bottles_into_dustbin_moves.py put_bottles_into_dustbin.py _put_bottles_into_dustbin_rl.py 
+V5R = a byte copy of tasks/fix_o2/put_bottles_into_dustbin/c3 (the held-out arm), copied 2026-11-18 20:21:55 CST by acct2 fix_o2; MD5SUMS unchanged (md5 07a2068216246cd564cf2a320aacf196)

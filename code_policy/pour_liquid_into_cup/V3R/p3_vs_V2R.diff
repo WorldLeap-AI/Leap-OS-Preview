@@ -1,0 +1,391 @@
+diff -u -r /mnt/nas/zidong/robodojo_rr/skills/versions/pour_liquid_into_cup_V2R/rdskills/scripts/_pour_liquid_into_cup_pour.py cand/pour_liquid_into_cup_p3/rdskills/scripts/_pour_liquid_into_cup_pour.py
+--- /mnt/nas/zidong/robodojo_rr/skills/versions/pour_liquid_into_cup_V2R/rdskills/scripts/_pour_liquid_into_cup_pour.py	2026-11-18 08:33:45.427184535 +0800
++++ cand/pour_liquid_into_cup_p3/rdskills/scripts/_pour_liquid_into_cup_pour.py	2026-12-05 03:04:01.510557248 +0800
+@@ -21,6 +21,8 @@
+ UP = np.array([0.0, 0.0, 1.0])
+ TZ = calib.TABLE_Z
+ MAX_TILT_DEG = 25.0
++CLUTTER_CLEAR = 0.012  # [src:hand-set] the held bottle and the hand keep this far (m) from the other things' measured points while pouring
++CLUTTER_DOWN = (0.0, 0.04, 0.08, 0.12)  # [src:hand-set] heights (m) above the pouring start checked for the straight way down to it
+ 
+ 
+ def _tilt(arms, a, q, u_h):
+@@ -84,8 +86,28 @@
+     return [JointMove(q_start, cg, v=0.05, tol=0.02, cap=120, what="pour_carry_joint")] if worst <= MAX_TILT_DEG else None
+ 
+ 
++def _clutter_tree(clutter):
++    if clutter is None or len(clutter) == 0:
++        return None
++    from scipy.spatial import cKDTree
++
++    return cKDTree(np.asarray(clutter, dtype=np.float64))
++
++
++def _clutter_gap(tree, body_h, hand_p, hand_r, poses, cap=0.2):
++    """Smallest distance (m, at most cap) from the bottle's points and the hand's points (radii subtracted) to a clutter point, over
++    the (TCP, R) poses."""
++    gap = cap
++    for tcp, R in poses:
++        d, _ = tree.query(tcp + body_h @ R.T, k=1, distance_upper_bound=cap)
++        gap = min(gap, float(np.min(d)))
++        d, _ = tree.query(tcp + hand_p @ R.T, k=1, distance_upper_bound=cap + float(hand_r.max()))
++        gap = min(gap, float(np.min(d - hand_r)))
++    return gap
++
++
+ def plan_pour(arms, arm, q_now, R_now, mouth_h, body_h, rim, rim_r, angle=math.radians(135.0), settle=math.radians(70.0), start=0.128, back=0.018, up=0.02,
+-              bottom_clear=0.024, n_dirs=16, lim=0.05, table_clear=0.015, tcp_now=None, carry=None, n_full=8):
++              bottom_clear=0.024, n_dirs=16, lim=0.05, table_clear=0.015, tcp_now=None, carry=None, n_full=8, clutter=None):
+     """rdskills.pouring.plan_pour (00:32 version) + carry(q_start, p0, Rs) -> motions or None: a direction is taken only if the
+     bottle can be carried to its start; up to n_full of the cheapest directions are tried in full. -> (PourPlan, motions) or None."""
+     R0 = PR._np(R_now)
+@@ -101,6 +123,8 @@
+     why = {}
+     hand_p = arms.hand_pts.cpu().numpy().astype(np.float64)
+     hand_r = arms.hand_rad.cpu().numpy().astype(np.float64)
++    tree = _clutter_tree(clutter)  # the other things on the table (not the bottle, not the cup), as the scene look measured them
++    bottom_h = float(-(body_h @ R0.T)[:, 2].min())  # the bottle's bottom below the hand (as carry_moves' callers compute the carry height)
+ 
+     def bump(key):
+         why[key] = why.get(key, 0) + 1
+@@ -138,6 +162,18 @@
+                     bump("container at the target's rim")
+                     continue
+                 p0 = np.array([M0[0], M0[1], max(M0[2], zs[0])]) - Rs @ mouth_h
++                gap = 1.0
++                if tree is not None:
++                    poses = [(p0 + np.array([0.0, 0.0, dz]), Rs) for dz in CLUTTER_DOWN] + [(pts[i], Rths[i]) for i in coarse]
++                    if tcp_now is not None:  # the way up from the hand's place and across at the carry height (as pour() will carry)
++                        top = max(float(tcp_now[2]), float(p0[2]), float(rim[2]) + 0.03 + bottom_h)
++                        a_up, a_top = np.asarray(tcp_now, dtype=np.float64), np.array([p0[0], p0[1], top])
++                        a_up_top = np.array([a_up[0], a_up[1], top])
++                        poses += [(a_up + (a_up_top - a_up) * f, R0) for f in (0.5, 1.0)]
++                        poses += [(a_up_top + (a_top - a_up_top) * f, R0 if f < 0.5 else Rs) for f in np.linspace(0.0, 1.0, 7)]
++                    gap = _clutter_gap(tree, body_h, hand_p, hand_r, poses)
++                    if gap < CLUTTER_CLEAR:
++                        bump("another thing near")
+                 q, ok = arms.solve(arm, tuple(p0), torch.tensor(Rs, dtype=torch.float32), q_now, seeds=16, iters=50)
+                 if not ok:
+                     bump("start out of reach")
+@@ -153,9 +189,10 @@
+                     continue
+                 cost = 1.5 * abs(psi) + float((q_start - q_now).abs().max()) + 4.0 * float(np.linalg.norm(p0[:2] - tcp_now[:2])) if tcp_now is not None else \
+                     abs(psi) + float((q_start - q_now).abs().max())
+-                cands.append((cost, phi, s, psi, Rs, p0, q_start, pts, Rths, zs))
+-        cands.sort(key=lambda c: c[0])
+-        for cost, phi, s, psi, Rs, p0, q_start, pts, Rths, zs in cands[:n_full]:
++                cands.append((cost, phi, s, psi, Rs, p0, q_start, pts, Rths, zs, gap))
++        # directions clear of the other things first (cheapest first); then the others, the clearest first
++        cands.sort(key=lambda c: (0, c[0]) if c[10] >= CLUTTER_CLEAR else (1, -c[10]))
++        for cost, phi, s, psi, Rs, p0, q_start, pts, Rths, zs, gap in cands[:n_full]:
+             q, traj, good = q_start, [], True
+             for i in range(len(thetas)):
+                 qn, okf = arms.follow(arm, torch.tensor(pts[i], dtype=torch.float32), torch.tensor(Rths[i], dtype=torch.float32), q, iters=30)
+@@ -177,6 +214,7 @@
+             plan_pour.why = why
+             pl = PR.PourPlan(arm, q_start, p0, Rs, densify(q_start, traj, lim), densify(traj[-1], traj[-1::-4][1:] + [q_start], 2.0 * lim),
+                              {"dir_deg": round(math.degrees(phi), 1), "side": s, "yaw_deg": round(math.degrees(psi), 1), "steps": len(traj), "up": round(up + extra, 3),
++                              "clutter_mm": round(1000 * gap, 1),
+                               "mouth_end_up": round(zs[-1] - rim[2], 3), "start": np.round(p0, 3).tolist(), "carry": [getattr(m, "what", "?") for m in moves]})
+             return pl, moves
+         if "container at the target's rim" not in why:
+@@ -220,7 +258,7 @@
+         ctx.note("pour: no reachable pouring motion with the bottle upright on the way", getattr(plan_pour, "why", None))
+         return None
+     pl, moves = res
+-    ctx.note("pour plan", pl.info)
++    ctx.note("pour plan", pl.info, getattr(plan_pour, "why", None))
+     ctx.mem["pour_top"] = top_for(pl.p_start)
+     for k, m in enumerate(moves):
+         yield from ctx.run({a: m}, getattr(m, "what", f"carry_{k}"))
+diff -u -r /mnt/nas/zidong/robodojo_rr/skills/versions/pour_liquid_into_cup_V2R/rdskills/scripts/pour_liquid_into_cup.py cand/pour_liquid_into_cup_p3/rdskills/scripts/pour_liquid_into_cup.py
+--- /mnt/nas/zidong/robodojo_rr/skills/versions/pour_liquid_into_cup_V2R/rdskills/scripts/pour_liquid_into_cup.py	2026-11-18 08:38:39.300567627 +0800
++++ cand/pour_liquid_into_cup_p3/rdskills/scripts/pour_liquid_into_cup.py	2026-12-05 02:41:56.513205561 +0800
+@@ -39,6 +39,11 @@
+ #   0.6-0.98 with liquid in the cup)
+ FILLED = 0.3
+ SETTLE = 2  # [src:hand-set] control steps before the head image is read for the check (a fresh frame after the hands moved)
++# [src:hand-set] the source's looks are planned for a thing this tall when the monocular depth gives no height (planned for the
++#   default 6 cm, the low look stood so close that a bottle's top was out of its picture and the hull was cut at the guess)
++SRC_PLAN_H = 0.24
++APPROACH_MARGIN = 0.012  # [src:hand-set] clearance (m) of the arm's body model from the measured bottle and cup on the way to the pre-grasp
++CUP_PAD = 0.006  # [src:hand-set] padding (m) on the cup's measured mouth radius for that check (a handle sticks out of the round mouth)
+ 
+ 
+ def _pick_source(founds):
+@@ -105,10 +110,11 @@
+     a_dst = 1 - a_src
+     # both looks at once (one arm each) when the two are far enough apart for the arms not to meet; otherwise one after the other
+     if abs(src_f.xy[0] - dst_f.xy[0]) > 0.16:
+-        e_src, e_dst = yield from ctx.parallel(S.inspect(ctx, src_f, p_src, looks=BOTTLE_LOOKS, arm=a_src, only_arm=True),
++        e_src, e_dst = yield from ctx.parallel(S.inspect(ctx, src_f, p_src, looks=BOTTLE_LOOKS, arm=a_src, only_arm=True, plan_h=SRC_PLAN_H,
++                                                         guess_height=SRC_PLAN_H, drop_bad_top=True),
+                                                S.inspect(ctx, dst_f, p_dst, looks=("low", "top"), arm=a_dst, only_arm=True))
+     else:
+-        e_src = yield from S.inspect(ctx, src_f, p_src, looks=BOTTLE_LOOKS, arm=a_src)
++        e_src = yield from S.inspect(ctx, src_f, p_src, looks=BOTTLE_LOOKS, arm=a_src, plan_h=SRC_PLAN_H, guess_height=SRC_PLAN_H, drop_bad_top=True)
+         e_dst = yield from S.inspect(ctx, dst_f, p_dst, looks=("low", "top"), arm=a_dst)
+     if e_src is None or not e_src.ok or e_dst is None or not e_dst.ok:
+         ctx.result["fail"] = "no estimate"
+@@ -134,17 +140,23 @@
+         return False
+     cands = PG.order_side_grasps(cands, PG.pour_heading(b_c, mouth_c))
+     _, other = S.obstacles_except(ctx, src_f.mask)
++    clutter, _ = S.obstacles_except(ctx, src_f.mask | dst_f.mask)  # the other things on the table: the arm and the pour keep clear of them
+     # the bottle itself is an obstacle on the way to the pre-grasp (the hand comes from its top look, right above a 20 cm bottle)
+     body = PG.cylinder_points(b_c, b_r + 0.004, e_src.height)
++    # on the way to the pre-grasp the whole arm stays clear of the bottle and the cup as measured (both upright round bodies)
++    cup_body = PG.cylinder_points(np.asarray(mouth_c[:2], dtype=np.float64), float(mouth_r) + CUP_PAD, e_dst.height)
++    clear = {"obstacles": np.concatenate([body, cup_body], 0), "top": TZ + e_src.height, "margin": APPROACH_MARGIN, "alts": 3,
++             "soft": clutter, "soft_margin": 0.0}
+     # the hand that looked at the cup goes home first (out of the way of the bottle on its way to the cup) while the other one grasps
+-    held, _ = yield from ctx.parallel(S.pick(ctx, e_src, arm=a_src, cands=cands, lift=0.03, retries=1, other_mask=other, obstacles=body, pre_d=PRE_D, only_arm=True),
++    held, _ = yield from ctx.parallel(S.pick(ctx, e_src, arm=a_src, cands=cands, lift=0.03, retries=1, other_mask=other, obstacles=body, pre_d=PRE_D, only_arm=True,
++                                             approach_clear=clear),
+                                       S.go_home(ctx, arms=(a_dst,)))
+     if held is None:
+         ctx.result["fail"] = "source not grasped"
+         return True
+     ctx.result["arm"] = held.arm
+     t0 = ctx.t
+-    pl = yield from PP.pour(ctx, held, rim, float(mouth_r), mouth_src)
++    pl = yield from PP.pour(ctx, held, rim, float(mouth_r), mouth_src, clutter=clutter)
+     if pl is not None:
+         st["pours"] += 1
+     ctx.result["poured"] = st["pours"]
+diff -u -r /mnt/nas/zidong/robodojo_rr/skills/versions/pour_liquid_into_cup_V2R/rdskills/skills.py cand/pour_liquid_into_cup_p3/rdskills/skills.py
+--- /mnt/nas/zidong/robodojo_rr/skills/versions/pour_liquid_into_cup_V2R/rdskills/skills.py	2026-11-18 08:33:49.679030925 +0800
++++ cand/pour_liquid_into_cup_p3/rdskills/skills.py	2026-12-05 02:44:43.461758750 +0800
+@@ -18,7 +18,7 @@
+ from . import calib, grasp as G, objects as O, seg as S
+ from .cameras import Cam, finger_free_region, robot_mask
+ from .hull import View, view_elevation
+-from .motion import Grip, Hold, JointMove, Line, Path, line_or_move, safe_joint_move
++from .motion import Chain, Grip, Hold, JointMove, Line, Path, line_or_move, safe_joint_move
+ 
+ WR = calib.WRIST_NAMES
+ TZ = calib.TABLE_Z
+@@ -280,15 +280,23 @@
+     return O.from_head(ctx.head, mask, height=prior, res=0.004), None
+ 
+ 
++DROP_TOP_SHARE = 0.6  # [src:hand-set] see inspect(drop_bad_top): a correct top mask trims a hull's sides, not most of its height
++
++
+ def inspect(ctx, found: Found, prompts, looks=("low",), arm=None, res=0.0025, guess_height=0.05, v=0.13, park_other=True, only_arm=False,
+-            azims=None, keep_images=False):
++            azims=None, keep_images=False, plan_h=None, drop_bad_top=False):
+     """The precise multi-view estimate of one object: for each look ('low' = low oblique from the robot's side, 'top' = top-down,
+     'side' = oblique from another azimuth) the arm on the object's side moves its wrist camera to a planned pose (clear of the table
+     and of the other objects), the object's mask there is found by projecting the current estimate, and the head mask and all wrist
+     masks are intersected into a visual hull (camera poses from FK x hand-eye). -> Estimate (or the coarse one if no look worked).
+     azims: azimuths (deg) to try for the 'low' look, in order (0 = from the robot's side, positive = from the arm's outer side;
+     default (0, 30, 60, -30, 90)): e.g. across a long thing's axis to see its height profile.
+-    keep_images: est.info["images"] = {look kind: the wrist RGB taken there} (to find details in the same image: holes, pins, print)."""
++    keep_images: est.info["images"] = {look kind: the wrist RGB taken there} (to find details in the same image: holes, pins, print).
++    plan_h: the height (m) the looks are planned for when the monocular depth gives none (default: a 6 cm thing; a low look planned for
++    that stands so close to a tall thing that its top is out of the picture, and nothing then bounds the hull's top; from o2_pour).
++    drop_bad_top: a top look whose mask cuts the hull to under DROP_TOP_SHARE of the height the side views had bounded disagrees with
++    them (a wrong or partial mask from straight above: the hull is the intersection, so one short mask shortens everything): it is
++    left out (from o2_pour)."""
+     head = ctx.head
+     coarse, h_mono = coarse_of(ctx, found.mask)
+     if not coarse.ok:
+@@ -299,7 +307,7 @@
+     c = np.nanmedian(P, 0)
+     # the looks are planned for how tall the thing seems (the monocular height runs 4-6 cm low on 18 cm bottles: a margin on top):
+     # a low look aimed at mid-height from far enough to have the whole thing in the image, a top look from 14+ cm above its top
+-    h_plan = min(0.24, 1.3 * h_mono + 0.02) if h_mono else 0.06
++    h_plan = min(0.24, 1.3 * h_mono + 0.02) if h_mono else (plan_h or 0.06)
+     target = np.array([c[0], c[1], TZ + min(0.11, 0.5 * h_plan)])
+     d_low = max(0.26, 0.9 * h_plan + 0.14)
+     up_top = max(0.0, h_plan - 2.0 * (target[2] - TZ)) + 0.5 * h_plan  # from the look-at point up to the thing's top
+@@ -350,7 +358,13 @@
+         if view is None:
+             continue
+         views.append(view)
++        prev = est
+         est = yield from ctx.call(_hull_job, list(views), res, (1.25 * h_mono + 0.01) if h_mono else guess_height)
++        if (drop_bad_top and kind == "top" and prev is not None and prev.ok and prev.height_seen >= 0.5
++                and (not est.ok or est.height < DROP_TOP_SHARE * prev.height)):
++            vinfo["dropped"] = {"height_with": round(float(est.height), 4) if est.ok else None, "height_without": round(float(prev.height), 4)}
++            views.pop()
++            est = prev
+     if est is not None and est.ok and len(views) > 1:
+         # the wrist masks are found by projecting the first glance; a wrong association gives a hull that has little to do with the
+         # thing (held-out stack_blocks_by_language: 147 mm tall, 64 mm off, taken for a precise estimate). A hull far from the first
+@@ -467,9 +481,122 @@
+     return u * delta
+ 
+ 
++def _min_clear(arms, a, Q, obst):
++    """Smallest distance (m) between the arm's body model (hand, wrist camera, links from the elbow on; radii subtracted) and obstacle
++    points, over joint configurations Q (B, 6); the table counts as an obstacle too."""
++    P, rad = arms.body(a, Q)
++    d = (torch.cdist(P, obst[None].expand(P.shape[0], -1, -1)) - rad[None, :, None]).amin(-1)
++    tz = P[..., 2] - rad - calib.TABLE_Z
++    return float(torch.minimum(d, tz + 0.02).min())  # the table: 2 cm less margin than the obstacles (the hand works near it)
++
++
++def _leg_clear(arms, a, q0, q1, obst, step=0.02):
++    """Min clearance along the straight joint-space move q0 -> q1 (what JointMove follows), sampled every `step` rad."""
++    q0, q1 = torch.as_tensor(q0, dtype=torch.float32), torch.as_tensor(q1, dtype=torch.float32)
++    n = max(2, int(math.ceil(float((q1 - q0).abs().max()) / step)))
++    f = torch.linspace(0.0, 1.0, n + 1)[1:, None]
++    return _min_clear(arms, a, q0 + (q1 - q0) * f, obst)
++
++
++BACK_D = 0.10  # [src:hand-set] the 'back' route comes in to the hover from this far behind it along the approach
++LIFT_D = 0.10  # [src:hand-set] the 'lift' route first raises the hand this far from where it is
++
++
++def _safe_route(arms, a, q_now, plan, q_wide, spec):
++    """A way for the open hand from q_now to the pre-grasp of a SIDE grasp that keeps the arm's body clear of the obstacles (the thing
++    to be grasped and its neighbours, as measured): to a hover straight above the pre-grasp (preferably above the thing's top, then
++    nothing passes beside it on the way in), by a straight joint move, through the high 'wide' pose, or through a point straight above
++    the hover; then straight down to the pre-grasp. Every leg is checked densely against the body model.
++    -> {"joints": [q...], "hover": xyz, "min": clearance, "clear": bool, "info"} or None (no hover reachable)."""
++    obst = torch.as_tensor(np.asarray(spec["obstacles"]), dtype=torch.float32)
++    margin = float(spec.get("margin", 0.012))
++    soft = spec.get("soft")
++    soft = torch.as_tensor(np.asarray(soft), dtype=torch.float32) if soft is not None and len(soft) else None
++    m_soft = float(spec.get("soft_margin", 0.0))
++
++    def score(Q_or_legs, legs=False):
++        """Clearance score of joint configurations (or of straight joint legs): the worst of (hard clearance - margin) and
++        (soft clearance - soft margin); >= 0 is clear."""
++        if legs:
++            c, q0 = 1.0, q_now
++            for q1 in Q_or_legs:
++                c = min(c, _leg_clear(arms, a, q0, q1, obst) - margin)
++                if soft is not None:
++                    c = min(c, _leg_clear(arms, a, q0, q1, soft) - m_soft)
++                q0 = q1
++            return c
++        c = _min_clear(arms, a, Q_or_legs, obst) - margin
++        if soft is not None:
++            c = min(c, _min_clear(arms, a, Q_or_legs, soft) - m_soft)
++        return c
++
++    c_in = 1.0
++    if soft is not None:  # the straight way in from the pre-grasp to the grasp: only the other things count (the hand closes on the thing)
++        inl = Line(arms, a, plan.q_pre, plan.pre, plan.pos, plan.R, 1.0, v=0.012, lim=0.08, cap=0)
++        if inl.ok:
++            c_in = _min_clear(arms, a, torch.stack(inl.traj), soft) - m_soft
++    pre = np.asarray(plan.pre, dtype=np.float64)
++    top = float(spec["top"])
++    q_now = torch.as_tensor(q_now, dtype=torch.float32)
++    heights = []
++    for hz in (max(pre[2] + 0.10, top + float(spec.get("above", 0.045))), max(pre[2] + 0.10, top + 0.02), pre[2] + 0.10, pre[2] + 0.06,
++               pre[2] + 0.03, None):  # None: no hover, straight to the pre-grasp
++        if hz is None or all(h is not None and abs(hz - h) > 0.01 for h in heights):
++            heights.append(hz)
++    best = None
++    # the hand straight up from where it is now (its rotation kept): out of the way before it turns towards the hover
++    p_now, R_now = arms.fk(a, q_now)
++    q_up, ok_up = arms.solve(a, tuple(p_now.numpy().astype(np.float64) + np.array([0.0, 0.0, LIFT_D])), R_now, q_now, seeds=8, iters=40)
++    if not ok_up or float((q_up - q_now).abs().max()) > 1.0:
++        q_up = None
++    for hz in heights:
++        if hz is None:
++            hover, qh = None, torch.as_tensor(plan.q_pre, dtype=torch.float32)
++            c_down = min(score(qh[None]), c_in)
++        else:
++            hover = np.array([pre[0], pre[1], hz])
++            qh, ok = arms.solve(a, tuple(hover), plan.R, plan.q_pre, seeds=16, iters=50)
++            if not ok or float((qh - plan.q_pre).abs().max()) > 1.2:
++                continue
++            down = Line(arms, a, qh, hover, pre, plan.R, 1.0, v=0.02, lim=0.08, cap=0)
++            if not down.ok:
++                continue
++            c_down = min(score(torch.stack(down.traj)), c_in)
++        routes = [("direct", [qh]), ("wide", [q_wide, qh])]
++        if hz is None:
++            hover = None
++            routes = [("pre_direct", [qh]), ("pre_wide", [q_wide, qh])]
++        up = (hover if hover is not None else pre) + np.array([0.0, 0.0, 0.10])
++        qu, oku = arms.solve(a, tuple(up), plan.R, qh, seeds=8, iters=40)
++        if oku and float((qu - qh).abs().max()) < 1.0:
++            routes.append(("above", [qu, qh]))
++        # in to the hover from further back along the approach (a short, nearly straight last leg on the hover's own side)
++        ah = np.asarray(plan.R[:, 0].cpu().numpy() if hasattr(plan.R, "cpu") else plan.R[:, 0], dtype=np.float64)
++        ah = np.array([ah[0], ah[1], 0.0]) / max(float(np.hypot(ah[0], ah[1])), 1e-9)
++        qb, okb = arms.solve(a, tuple((hover if hover is not None else pre) - BACK_D * ah), plan.R, qh, seeds=8, iters=40)
++        okb = okb and float((qb - qh).abs().max()) < 1.0
++        if okb:
++            routes += [("back", [qb, qh]), ("wide_back", [q_wide, qb, qh])]
++        if q_up is not None:
++            routes.append(("lift", [q_up, qh]))
++            if okb:
++                routes.append(("lift_back", [q_up, qb, qh]))
++        for name, joints in routes:
++            c = min(c_down, score(joints, legs=True))
++            cand = {"joints": joints, "hover": hover, "min": c, "clear": c >= 0.0,
++                    "info": {"route": name, "hover_z": None if hz is None else round(float(hz), 3), "score_mm": round(1000 * c, 1),
++                             "down_mm": round(1000 * c_down, 1), "in_mm": round(1000 * c_in, 1), "soft": 0 if soft is None else int(len(soft))}}
++            if cand["clear"]:
++                return cand
++            if best is None or c > best["min"]:
++                best = cand
++    return best
++
++
+ def pick(ctx, est: O.Estimate, arm=None, lift=0.15, retries=1, retry_by=None, cands=None, other_mask=None, obstacles=None, close=0.0,
+          v_move=0.13, v_down=0.012, v_end=0.005, v_lift=0.010, lim_empty=0.08, lim_held=0.05, reach=None, pre_d=0.08, relook=None, regrasp=None,
+-         relook_on=("missed", "slipped"), only_arm=False, centre_width=None, flips=(0.0, math.pi), max_extra=None, centre_look=None):
++         relook_on=("missed", "slipped"), only_arm=False, centre_width=None, flips=(0.0, math.pi), max_extra=None, centre_look=None,
++         approach_clear=None):
+     """Grasp the object of `est` and lift it by `lift` m. Grasps come from the perceived shape (grasp.candidates) unless `cands` is given;
+     the hand goes to a pre-grasp along the approach, straight down, closes, squeezes and lifts straight up. The gripper reading (it
+     follows the real finger position) falling to ~0 = missed or slipped: open, back up, another grasp (not like those tried).
+@@ -482,6 +609,11 @@
+     and the hand shifts sideways until the object is midway between the fingers, before it goes in (side_centre). For things only
+     a few mm narrower than the open hand (a bottle 8.3 cm wide in an 8.9 cm hand: the hull's axis is 2-5 mm off, and a finger that
+     touches such a thing on the way in pushes it over; held-out pour_liquid: 4 of 8 side grasps closed on nothing).
++    approach_clear: for SIDE grasps, {"obstacles": points (N, 3), "top": z of the thing's top, "margin": m, "alts": n, "soft": points (M, 3)
++    of other things (coarse shapes), "soft_margin": m} - the open hand
++    goes to the pre-grasp along a route checked densely against the body model (_safe_route); when the planned grasp has no clear
++    route, up to `alts` other grasps are planned and the one with the clearest route is taken (from o2_pour: the unchecked second leg
++    of safe_joint_move's detour swept the fingertips or the wrist camera through a bottle).
+     -> Held (the arm holds the object at the lift pose) or None."""
+     arms = ctx.arms
+     if cands is None:
+@@ -496,12 +628,36 @@
+         if plan is None:
+             ctx.note("pick: no reachable grasp", len(cands), "candidates")
+             return None
++        route = None
++        if approach_clear is not None and plan.g.side:
++            route = yield from ctx.call(_safe_route, arms, plan.arm, ctx.q[plan.arm].clone(), plan, ctx.shell.q_wide[plan.arm], approach_clear, pool="cpu")
++            more = list(used) + [(plan.g.pos, plan.g.ang)]
++            for _ in range(int(approach_clear.get("alts", 3))):
++                if route is not None and route["clear"]:
++                    break
++                p2 = yield from ctx.call(G.plan_pick, arms, cands, ctx.q.clone(), order, tuple(more), lift=lift, cam=ctx.head, other_mask=other_mask,
++                                         obstacles=obstacles, reach=reach, pre_d=pre_d, flips=flips, pool="cpu")
++                if p2 is None:
++                    break
++                more.append((p2.g.pos, p2.g.ang))
++                r2 = yield from ctx.call(_safe_route, arms, p2.arm, ctx.q[p2.arm].clone(), p2, ctx.shell.q_wide[p2.arm], approach_clear, pool="cpu")
++                if r2 is not None and (route is None or r2["min"] > route["min"]):
++                    plan, route = p2, r2
+         a, g = plan.arm, plan.g
+         used.append((g.pos, g.ang))
+         tries += 1
+         ctx.note("pick plan", plan.info)
+         oc = G.open_cmd(g.half)
+-        if plan.q_hover is not None:
++        if route is not None:
++            ctx.note("approach", route["info"])
++            joints = route["joints"]
++            name = "to_hover" if route["hover"] is not None else "to_pre"
++            legs = [JointMove(qj, oc, v=v_move, tol=0.05 if k + 1 < len(joints) else 0.02, cap=70, what=name) for k, qj in enumerate(joints)]
++            yield from ctx.run({a: Chain(legs, what=name) if len(legs) > 1 else legs[0]}, name)
++            if route["hover"] is not None:
++                yield from ctx.run({a: line_or_move(arms, a, ctx.q[a], route["hover"], plan.pre, plan.R, oc, plan.q_pre, v=0.02, lim=lim_empty, cap=40,
++                                                    what="hover_down")}, "hover_down")
++        elif plan.q_hover is not None:
+             yield from ctx.run({a: safe_joint_move(arms, a, ctx.q[a], plan.q_hover, oc, via=ctx.shell.q_wide[a], v=v_move, tol=0.02, cap=70, what="to_hover", obstacles=obstacles, obstacle_margin=0.01)},
+                                "to_hover")
+             yield from ctx.run({a: line_or_move(arms, a, ctx.q[a], plan.hover, plan.pre, plan.R, oc, plan.q_pre, v=v_down, lim=lim_empty, cap=30, what="hover_down")}, "hover_down")

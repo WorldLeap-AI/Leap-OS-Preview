@@ -1,0 +1,11 @@
+frozen 2026-12-02 04:33:46 CST as fill_egg_holder_V6R by acct2 p_fill (push100): copied byte for byte from the NAS candidate
+/mnt/nas/zidong/robodojo_rr/p_fill/egg/c3 (frozen there 2026-12-01 22:04 CST; md5sum -c of its MD5SUMS passed on every file before the copy).
+c3 = skills/versions/fill_egg_holder_V5R byte for byte
+ + NativeMotion: rdskills/motion.py, s1_native.py, s1_supermimic.py from the shared library of 2026-12-01 (unchanged), policy.py with only the
+   s1_native hooks, rdskills/data/NATIVE_ON (library tests/test_s1_native.py: native off = bit-identical to V5R, on = faster)
+ + rdskills/scripts/{fill_egg_holder.py,_fill_egg_holder.py,_fill_egg_holder_rl.py}: E_APP/E_THIRD (simulator-truth medians) -> per-egg decisions
+   e_app = e_third = 0 ([src:rl] dose x1, REPORTS 2026-12-01 19:47); roll grasp roll_k 0.25 ([src:rl] dose x2, 20:43); lid hand behind the lid at the
+   last let-go and the egg hand home at once; a held-up descent retried with another pose / cup; a second lid measurement when none was seen;
+   a carry that stopped short goes on instead of waiting out its cap; failed closes remembered; a record-only look after each release.
+Not made by tools/freeze.sh: a freeze of the working copy would take in today's shared library instead of the code compared on held-out layouts.
+Held-out (REPORTS 2026-12-01 23:51 heldout): seed 321 L0-49, 46 pairs, V5R 78.2 (25/46) -> c3 88.4 (34/46), +10.2 [+0.2, +20.2], net +9 vs 8.7.

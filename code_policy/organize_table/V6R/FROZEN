@@ -1,0 +1,3 @@
+frozen 2026-12-02 08:33:53 by acct2 p_table (push100): candidate c5c (tasks/p_table/arms/c5c, MD5SUMS md5 4a62d5484d5a7d218eaa764d9172ccb6) + code/patch_src.py (comment-only source notes; the four task scripts' ASTs identical to c5c).
+c5c = work arm c5c (p_table, 2026-12-02 05:10:47): arms/c4 byte for byte + code/patch_probe.py (md5 2a1993362132d3e524ae20338ebdade0)
+= skills/versions/organize_table_V5R byte for byte + code/patch_kb.py, patch_w.py, patch_al2.py, patch_kr.py, patch_ar.py, patch_probe.py (tasks/p_table/code; REPORTS 12-02 00:06-07:26).

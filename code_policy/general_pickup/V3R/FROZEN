@@ -1,0 +1,3 @@
+frozen 2026-11-13 17:55:41 scripts=pickup; byte copy of the candidate sk_c2 of general_pickup_rl (kt4 /root/robodojo/tasks/general_pickup_rl/sk_c2 = NAS robodojo_rr/general_pickup_rl/sk_c2, frozen 2026-11-13 15:47, its MD5SUMS file md5 ad6a814d8c91f1c9) = versions/general_pickup_V1R + rdskills/scripts/_pickup_rl.py + the call in scripts/pickup.py + rdskills/data/pickup_critic_{0..4}.npz
+candidate c1 of fix_o1, frozen 2026-11-18 11:11:29 from tasks/fix_o1/general_pickup/w1
+promoted 2026-11-18 15:40:05 by acct2 fix_o1: byte copy of tasks/fix_o1/general_pickup/c1 (md5(MD5SUMS) e57689f09eca60f9249245f895f19469) after the held-out comparison in REPORTS

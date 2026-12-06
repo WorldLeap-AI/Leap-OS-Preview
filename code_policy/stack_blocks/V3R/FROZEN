@@ -1,0 +1,2 @@
+frozen 2026-11-19 04:29:30 candidate stack_blocks/c2 from stack_blocks/w2 (fix_o5); base snapshot frozen 2026-11-18 19:13:52 candidate stack_blocks/c1 from stack_blocks/w1 (fix_o5); base snapshot frozen 2026-11-10 21:08:30 scripts=stack_blocks
+V3R = a byte copy of tasks/fix_o5/stack_blocks/c2 (the held-out arm), copied 2026-11-19 06:13:49 CST by acct2 fix_o5; MD5SUMS unchanged

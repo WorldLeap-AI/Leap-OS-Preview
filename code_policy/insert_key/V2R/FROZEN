@@ -1,0 +1,2 @@
+candidate 2026-11-18 12:31:33 from versions/insert_key_V1R + until_done_block.py (d486e63f) + _insert_key_move.py insert_key.py _insert_key_see.py 
+V2R = a byte copy of tasks/fix_o2/insert_key/c1 (the held-out arm), copied 2026-11-18 15:20:14 CST by acct2 fix_o2; MD5SUMS unchanged (md5 1f74fb3446b11d36501f74b631f485a8)

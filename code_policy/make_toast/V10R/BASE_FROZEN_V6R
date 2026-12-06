@@ -1,0 +1,2 @@
+frozen 2026-11-23 05:25:16 scripts=make_toast
+= agy_s0s1 versions/make_toast_V4R_s0s1_v4b (V4R + native layer + S1 v4 (contact tracks compliant) + lever exit 60/45/35 mm + v2 S0 seating/ending) with s1_supermimic.py of the v5 library (S1 on by data/S1_ON; identical behaviour to RDSK_S1=1). Seeds 152-153: 46 vs 34 of 88 vs V4R, +9.9 [1.7, 18.5]; agy official seeds 0-2: 74.0 / 49.3 (same-machine V4R 68.7 / 55.3). EXPERIMENT_LOG agy_s0s1_supermimic Part 4.

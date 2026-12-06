@@ -1,0 +1,932 @@
+"""Skills: generator functions a script calls with `yield from skill(ctx, ...)`; ctx is the env's policy.Agent.
+
+Perception: observe_pose (arms out of the head camera's view), see (SAM 3 on the head image), scene (everything on the table with coarse
+shapes: monocular depth is used here, for the coarse first look only), inspect (move a wrist camera to known poses and intersect the
+masks into a metric visual hull: the precise estimate). Manipulation: pick (grasp from the perceived shape, with slip/miss detection and
+retry), go_home. Nothing here knows a task name, an asset or a layout.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+import os
+
+import numpy as np
+import torch
+
+from . import calib, grasp as G, objects as O, seg as S
+from .cameras import finger_free_region, robot_mask
+from .hull import View
+from .motion import Grip, Hold, JointMove, Line, Path, line_or_move, safe_joint_move
+
+WR = calib.WRIST_NAMES
+TZ = calib.TABLE_Z
+MONO = os.environ.get("RDSK_MONO", "da2")  # monocular depth model for the coarse first look ("" = none: height prior)
+
+
+@dataclass
+class Found:
+    """Something seen in the head image."""
+
+    score: float
+    mask: np.ndarray
+    prompt: str
+    xy: np.ndarray  # where the mask's centre ray meets the table (2 cm up): coarse
+    coarse: O.Estimate | None = None  # coarse shape (cone cut at the monocular / prior height)
+    info: dict = field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------- jobs (run in worker threads; no agent state inside)
+
+
+def _head_job(cam, rgb, prompts, consensus, exclude, kw):
+    seg = S.segmenter()
+    fn = S.consensus if consensus else S.candidates
+    return fn(seg, cam, rgb, list(prompts), exclude=exclude, **kw)
+
+
+def _scene_job(cam, rgb, exclude, prompts, mono_name, height_prior):
+    """Everything on the table: masks for generic prompts, a metric depth map from the monocular model rescaled to the calibrated table
+    (coarse), and a coarse shape per mask."""
+    seg = S.segmenter()
+    cands = S.candidates(seg, cam, rgb, list(prompts), threshold=0.15, exclude=exclude, max_area=90000)
+    depth = None
+    if mono_name:
+        try:
+            from . import depth as D
+
+            raw = D.mono(mono_name).raw(rgb, cam)
+            tm = D.bare_table_mask(cam, [c[1] for c in cands], exclude)
+            if tm.sum() > 2000:
+                a, b, _ = D.table_fit(raw, cam, tm)
+                depth = a * raw + b
+        except Exception as ex:  # the coarse look falls back to a height prior
+            print(f"[skills] monocular depth unavailable: {ex!r}", flush=True)
+    items = []
+    for s, m, text, xy in cands:
+        e = O.from_depth(cam, m, depth) if depth is not None else O.from_head(cam, m, height=height_prior)
+        items.append(Found(float(s), m, text, np.asarray(xy), e))
+    return items, depth
+
+
+def _wrist_job(cam, rgb, prompts, region_pts, self_mask, name, generic=("object",)):
+    """The object's mask in a wrist image: SAM 3 with the object's prompts (then generic ones), the candidate most inside the projection
+    of the current 3D estimate; things standing nearer the camera and the robot's own fingers are 'unknown'. -> (View, info) or (None, info)."""
+    seg = S.segmenter()
+    texts = list(prompts) + [g for g in generic if g not in prompts]
+    res = seg.many(rgb, texts, 0.1, 30)
+    cands = []
+    for text in texts:
+        sc, ms = res[text]
+        for s, m in zip(sc, ms):
+            m = m & ~self_mask if self_mask is not None else m
+            if 30 <= m.sum() <= 150000:
+                cands.append((float(s), m, text))
+    region = O.cone_region(cam, region_pts, rgb.shape)
+    info = {"n_cands": len(cands), "region_px": int(region.sum())}
+    if region.sum() < 20:
+        return None, info
+    own = [c for c in cands if c[2] in prompts]
+    k, inside = O.associate(own, region)
+    pool = own
+    if k is None:
+        pool = [c for c in cands if c[2] not in prompts]
+        k, inside = O.associate(pool, region, min_cover=0.15)
+    if k is None:
+        return None, info
+    s, m, text = pool[k]
+    unk = O.occluders(cam, S.dedup(sorted(cands, key=lambda c: -c[0]), overlap=0.8), m, self_mask)
+    lab = lab_of(rgb, m)
+    border = bool(m[:2].any() or m[-2:].any() or m[:, :2].any() or m[:, -2:].any())
+    info.update(sam=round(s, 3), inside=round(inside, 2), area=int(m.sum()), prompt=text, border=border, lab=None if lab is None else [round(float(x), 1) for x in lab])
+    from .hull import up_cut
+
+    top_cut = up_cut(cam, m, np.asarray(region_pts).mean(0)) if border else False
+    info["top_cut"] = top_cut
+    return View(cam, m, unk, dilate=2, name=name, unknown_near=0.07, truncated=border, top_cut=top_cut), info
+
+
+def _hull_job(views, res, guess_height):
+    return O.from_views(views, res=res, guess_height=guess_height)
+
+
+_SELF = {}
+
+
+def wrist_self_mask(ctx, arm):
+    """The arm's own fingers in its wrist image: a calibrated image mask for the open hand (rdskills/data/wrist_self_open.npz, measured
+    as the pixels that never change over many viewpoints), plus the projected finger boxes for the current opening."""
+    if not _SELF:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "wrist_self_open.npz")
+        if os.path.exists(p):
+            z = np.load(p)
+            _SELF.update({k: z[k].astype(bool) for k in z.files})
+        else:
+            _SELF["none"] = True
+    cam = ctx.wrist_cam(arm)
+    m = finger_free_region(cam, arm, ctx.rig, ctx.q[arm], float(ctx.grip[arm]))
+    if WR[arm] in _SELF:
+        m = m | _SELF[WR[arm]]
+    return m
+
+
+# ---------------------------------------------------------------------- perception skills
+
+
+def observe_pose(ctx, settle=3, v=0.13):
+    """Both arms to the observation pose (hands up and back): the head camera sees the whole table, the wrist cameras its far half."""
+    qw = ctx.shell.q_wide
+    ms = {a: JointMove(qw[a], float(ctx.tg[a]), v=v, tol=0.02, cap=60, what="observe") for a in (0, 1) if float((qw[a] - ctx.q[a]).abs().max()) > 0.02}
+    yield from ctx.run(ms, "observe_pose")
+    yield from ctx.steps(settle)
+
+
+def see(ctx, prompts, consensus=False, threshold=0.1, min_area=40, max_area=60000, weights=None):
+    """SAM 3 on the head image for the prompts. -> [Found] best first. The robot's own arms are masked out (robot model)."""
+    rgb = ctx.rgb("cam_head").copy()
+    rm = robot_mask(ctx.head, ctx.arms, ctx.q)
+    kw = dict(threshold=threshold, min_area=min_area, max_area=max_area, weights=weights)
+    cands = yield from ctx.call(_head_job, ctx.head, rgb, prompts, consensus, rm, kw)
+    out = [Found(float(s), m, text, np.asarray(xy)) for s, m, text, xy in cands]
+    for f in out:  # appearance, for grounding by colour words and for telling look-alikes apart
+        hsv = S.median_hsv(rgb, f.mask)
+        f.info.update(hsv=hsv, colour=S.colour_name(hsv), area_px=int(f.mask.sum()))
+    ctx.note("see", list(prompts), [(f.prompt, round(f.score, 3), np.round(f.xy[:2], 3).tolist(), f.info.get("colour")) for f in out[:6]])
+    if ctx.shell.hook:
+        ctx.shell.hook("see", ctx, {"rgb": rgb, "found": out, "prompts": list(prompts)})
+    return out
+
+
+def scene(ctx, prompts=("object", "toy", "tool"), height_prior=0.08):
+    """The coarse first look at everything on the table: [Found] with coarse shapes (monocular depth rescaled to the table, else a height
+    prior). Stored in ctx.mem['scene'] / ['depth_head']; use obstacles_except() for the arm-clearance points."""
+    rgb = ctx.rgb("cam_head").copy()
+    rm = robot_mask(ctx.head, ctx.arms, ctx.q)
+    items, depth = yield from ctx.call(_scene_job, ctx.head, rgb, rm, prompts, MONO, height_prior)
+    ctx.mem["scene"], ctx.mem["depth_head"] = items, depth
+    ctx.note("scene", len(items), "mono" if depth is not None else "prior")
+    return items
+
+
+def _estimate_all_job(head, items, wrists, depth, res, guess_height):
+    """Shapes of several things at once from the images at hand: each one's head mask plus its mask in every wrist image that shows
+    it. items: [(mask, prompts)]; wrists: [(Cam, rgb, self_mask, name)]. One SAM 3 pass per wrist image for all prompts."""
+    seg = S.segmenter()
+    texts = []
+    for _, prompts in items:
+        texts += [p for p in prompts if p not in texts]
+    if "object" not in texts:
+        texts.append("object")
+    per_wrist = []
+    for cam, rgb, self_mask, name in wrists:
+        res_w = seg.many(rgb, texts, 0.1, 30)
+        cands = []
+        for text in texts:
+            sc, ms = res_w[text]
+            for s_, m in zip(sc, ms):
+                m = m & ~self_mask if self_mask is not None else m
+                if 30 <= m.sum() <= 150000:
+                    cands.append((float(s_), m, text))
+        per_wrist.append((cam, cands, self_mask, name, rgb.shape))
+    out = []
+    for mask, prompts in items:
+        h_mono = None
+        if depth is not None:
+            e0 = O.from_depth(head, mask, depth)
+            h_mono = e0.height if e0.ok else None
+        coarse = O.from_head(head, mask, height=min(0.25, h_mono + 0.03) if h_mono else 0.25, res=0.004)
+        views = [View(head, mask, None, dilate=1, name="head")]
+        if coarse.ok:
+            for cam, cands, self_mask, name, shape in per_wrist:
+                region = O.cone_region(cam, coarse.points, shape)
+                if region.sum() < 20:
+                    continue
+                own = [c for c in cands if c[2] in prompts]
+                k, _ = O.associate(own, region)
+                pool = own
+                if k is None:
+                    pool = [c for c in cands if c[2] not in prompts]
+                    k, _ = O.associate(pool, region, min_cover=0.15)
+                if k is None:
+                    continue
+                m = pool[k][1]
+                if m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any():
+                    continue  # cut by the image border: the silhouette is not the whole thing
+                unk = O.occluders(cam, S.dedup(sorted(cands, key=lambda c: -c[0]), overlap=0.8), m, self_mask)
+                views.append(View(cam, m, unk, dilate=2, name=name, unknown_near=0.07))
+        if len(views) > 1:
+            est = O.from_views(views, res=res, guess_height=h_mono or guess_height)
+        else:
+            est = O.from_head(head, mask, height=h_mono or guess_height)
+            est.source = "head+mono" if h_mono else "head+prior"
+        est.views = views
+        est.info.update(n_views=len(views), h_mono=None if h_mono is None else round(h_mono, 4))
+        out.append(est)
+    return out
+
+
+def estimate_all(ctx, founds, prompts=None, res=0.003, guess_height=0.05, use_wrists=False):
+    """Shapes of many things in one go and with NO extra motion: for each Found (a head mask), the head cone cut at the height the
+    monocular depth gives (call skills.scene first: it makes the depth map; without it the height is `guess_height`).
+    Held-out accuracy of this cheap estimate (general_pickup clutter, 40 objects): centre 3.9 mm median (p90 11 mm), height 6 mm;
+    flared or transparent things (bowls, glass) come out ~2 cm off: use inspect(..., looks=("low", "top")) on the ones that need it.
+    use_wrists: also intersect with the wrist images as they are (the observation pose's far, shallow views): measured, it does not
+    help (6.2 mm / 13 mm), so it is off. prompts: one list for all, or one list per Found (only used with use_wrists).
+    -> [Estimate], same order; also stored in each Found.coarse."""
+    if not founds:
+        return []
+    head = ctx.head
+    per = [list(prompts) if prompts and isinstance(prompts[0], str) else (list(prompts[k]) if prompts else [f.prompt]) for k, f in enumerate(founds)]
+    wrists = [(ctx.wrist_cam(a), ctx.rgb(WR[a]).copy(), wrist_self_mask(ctx, a), WR[a]) for a in (0, 1)] if use_wrists else []
+    ests = yield from ctx.call(_estimate_all_job, head, [(f.mask, per[k]) for k, f in enumerate(founds)], wrists, ctx.mem.get("depth_head"), res, guess_height)
+    for f, e in zip(founds, ests):
+        f.coarse = e
+    ctx.note("estimate_all", [(e.source, e.info.get("n_views"), round(e.height, 3), [round(e.centre[0], 3), round(e.centre[1], 3)]) for e in ests])
+    return ests
+
+
+def by_colour(founds, word):
+    """The found things whose colour word (median hue of the head mask, seg.colour_name) is `word` ('grey' and 'gray' are the same)."""
+    w = {"gray": "grey", "golden": "yellow", "gold": "yellow"}.get(word.lower(), word.lower())
+    return [f for f in founds if f.info.get("colour") == w]
+
+
+def obstacles_except(ctx, mask, max_pts=1500, min_h=0.008):
+    """Arm-clearance points (N, 3) and a head-image mask of everything in ctx.mem['scene'] that is not `mask`'s object."""
+    pts, other = [], np.zeros(calib.IMAGE_SHAPE, bool)
+    for f in ctx.mem.get("scene", []):
+        if mask is not None and (f.mask & mask).sum() > 0.3 * min(f.mask.sum(), mask.sum()):
+            continue
+        other |= f.mask
+        if f.coarse is not None and f.coarse.ok and f.coarse.height > min_h:
+            P = f.coarse.points
+            pts.append(P[:: max(1, len(P) // 200)])
+    P = np.concatenate(pts) if pts else np.zeros((0, 3))
+    if len(P) > max_pts:
+        P = P[np.random.default_rng(0).choice(len(P), max_pts, replace=False)]
+    return P, other
+
+
+def coarse_of(ctx, mask, margin=0.03, prior=0.25):
+    """Coarse shape of a head mask: its cone cut `margin` above the monocular-depth height (ctx.mem['depth_head']), else the whole cone."""
+    depth = ctx.mem.get("depth_head")
+    if depth is not None:
+        e = O.from_depth(ctx.head, mask, depth)
+        if e.ok:
+            return O.from_head(ctx.head, mask, height=min(prior, e.height + margin), res=0.004), e.height
+    return O.from_head(ctx.head, mask, height=prior, res=0.004), None
+
+
+def inspect(ctx, found: Found, prompts, looks=("low",), arm=None, res=0.0025, guess_height=0.05, v=0.13, park_other=True, only_arm=False,
+            azims=None, keep_images=False):
+    """The precise multi-view estimate of one object: for each look ('low' = low oblique from the robot's side, 'top' = top-down,
+    'side' = oblique from another azimuth) the arm on the object's side moves its wrist camera to a planned pose (clear of the table
+    and of the other objects), the object's mask there is found by projecting the current estimate, and the head mask and all wrist
+    masks are intersected into a visual hull (camera poses from FK x hand-eye). -> Estimate (or the coarse one if no look worked).
+    azims: azimuths (deg) to try for the 'low' look, in order (0 = from the robot's side, positive = from the arm's outer side;
+    default (0, 30, 60, -30, 90)): e.g. across a long thing's axis to see its height profile.
+    keep_images: est.info["images"] = {look kind: the wrist RGB taken there} (to find details in the same image: holes, pins, print)."""
+    head = ctx.head
+    coarse, h_mono = coarse_of(ctx, found.mask)
+    if not coarse.ok:
+        ctx.note("inspect: empty cone")
+        return None
+    obst, other = obstacles_except(ctx, found.mask)
+    P = head.mask_points_on_plane(found.mask, TZ + (0.5 * h_mono if h_mono else 0.03))
+    c = np.nanmedian(P, 0)
+    # the looks are planned for how tall the thing seems (the monocular height runs 4-6 cm low on 18 cm bottles: a margin on top):
+    # a low look aimed at mid-height from far enough to have the whole thing in the image, a top look from 14+ cm above its top
+    h_plan = min(0.24, 1.3 * h_mono + 0.02) if h_mono else 0.06
+    target = np.array([c[0], c[1], TZ + min(0.11, 0.5 * h_plan)])
+    d_low = max(0.26, 0.9 * h_plan + 0.14)
+    up_top = max(0.0, h_plan - 2.0 * (target[2] - TZ)) + 0.5 * h_plan  # from the look-at point up to the thing's top
+    # the top look has to hold the whole outline although the first aim can be 3 cm off (bowls): a wide thing is looked at from higher
+    # (at 13 cm above the rim a 16 cm bowl is wider than the image, and a cut-off top view cannot give the outline)
+    wide = float(max(coarse.size[0], coarse.size[1]))
+    order = (arm, 1 - arm) if arm is not None else ((1, 0) if c[0] > 0 else (0, 1))
+    if only_arm and arm is not None:  # inside ctx.parallel: this sub-script owns one arm and must not move the other
+        order, park_other = (arm,), False
+    hv = View(head, found.mask, None, dilate=1, name="head")
+    views, est, info = [hv], None, {"looks": []}
+    for kind in looks:
+        plan = None
+        for a in order:
+            qn = ctx.q[a]
+            if kind == "low":
+                plan = ctx.rig.plan_look(a, target, qn, dists=(d_low, d_low - 0.04, d_low + 0.06), azims_deg=azims, obstacles=obst)
+            elif kind == "top":
+                aim, w = target, wide
+                if est is not None and est.ok:  # an earlier look already gave a better centre and width than the first glance
+                    aim, w = np.array([est.centre[0], est.centre[1], target[2]]), min(wide, float(max(est.size)) + 0.02)
+                top_d = min(0.30, max(0.16, (0.5 * w + 0.03) * calib.WRIST_K[1] / 215.0))
+                plan = ctx.rig.plan_top_look(a, aim, qn, heights=tuple(up_top + dh for dh in (top_d, top_d + 0.04, top_d - 0.03, top_d - 0.06, 0.13)), obstacles=obst)
+            else:
+                plan = ctx.rig.plan_look(a, target, qn, dists=(0.24, 0.3, 0.2), elevs_deg=(50.0, 60.0, 40.0), azims_deg=(60.0, 45.0, 90.0, -45.0, -60.0), obstacles=obst)
+            if plan is not None:
+                break
+        if plan is None:
+            info["looks"].append({"kind": kind, "plan": None})
+            continue
+        a = plan["arm"]
+        ms = {a: safe_joint_move(ctx.arms, a, ctx.q[a], plan["q"], 1.0, via=ctx.shell.q_wide[a], v=v, tol=0.015, cap=45, what=f"look_{kind}", obstacles=obst)}
+        o = 1 - a
+        if park_other and float((ctx.q[o] - ctx.shell.q_wide[o]).abs().max()) > 0.05:  # the other arm out of the way, at the same time
+            ms[o] = JointMove(ctx.shell.q_wide[o], float(ctx.tg[o]), v=v, tol=0.03, cap=60, what="park")
+        yield from ctx.run(ms, f"look_{kind}")
+        yield from ctx.steps(2)
+        rgb = ctx.rgb(WR[a]).copy()
+        cam = ctx.wrist_cam(a)
+        region_pts = est.points if est is not None and est.ok else coarse.points
+        view, vinfo = yield from ctx.call(_wrist_job, cam, rgb, list(prompts), region_pts, wrist_self_mask(ctx, a), kind)
+        vinfo.update(kind=kind, arm=a, elev=plan["elev"], azim=plan["azim"], dist=plan["dist"])
+        info["looks"].append(vinfo)
+        if keep_images:
+            info.setdefault("images", {})[kind] = rgb
+        if ctx.shell.hook:
+            ctx.shell.hook("look", ctx, {"rgb": rgb, "cam": cam, "view": view, "kind": kind, "arm": a})
+        if view is None:
+            continue
+        views.append(view)
+        est = yield from ctx.call(_hull_job, list(views), res, (1.25 * h_mono + 0.01) if h_mono else guess_height)
+    if est is None or not est.ok:  # no wrist view: the coarse estimate at the monocular height (or the prior)
+        est = O.from_head(head, found.mask, height=h_mono if h_mono else guess_height)
+        est.source = "head+mono" if h_mono else "head+prior"
+    est.views = list(views)  # the masks and cameras the estimate was built from (for planar footprints, re-use by the caller)
+    info.update(source=est.source, n_views=len(views), height=round(est.height, 4), seen=round(est.height_seen, 2), h_mono=None if h_mono is None else round(h_mono, 4),
+                rect=[round(est.centre[0], 4), round(est.centre[1], 4), round(est.size[0], 4), round(est.size[1], 4), round(math.degrees(est.yaw), 1)])
+    est.info.update(info)
+    ctx.note("inspect", {k: v for k, v in info.items() if k != "images"})
+    if ctx.shell.hook:
+        ctx.shell.hook("estimate", ctx, {"est": est, "found": found})
+    return est
+
+
+# ---------------------------------------------------------------------- manipulation skills
+
+
+@dataclass
+class Held:
+    arm: int
+    plan: G.PickPlan
+    est: O.Estimate
+    reading: float
+    tries: int
+    lost: bool = False  # set by transport when the gripper reading says the object left the hand on the way
+    touch: tuple | None = None  # set by transport(touch_floor=): (why it stopped, the object's bottom height there)
+    info_fit: dict | None = None  # set by handover.refit: how the thing was found to have turned in the hand
+
+
+SLIP_READ, HELD_READ, EMPTY_READ = 0.03, 0.06, 0.006  # a 3 mm bowl wall reads 0.012-0.023, an empty hand 0.000-0.003 (held-out stack_bowls)
+
+
+def pick(ctx, est: O.Estimate, arm=None, lift=0.15, retries=1, retry_by=None, cands=None, other_mask=None, obstacles=None, close=0.0,
+         v_move=0.13, v_down=0.012, v_end=0.005, v_lift=0.010, lim_empty=0.08, lim_held=0.05, reach=None, pre_d=0.08, relook=None, regrasp=None,
+         relook_on=("missed", "slipped"), only_arm=False, centre_width=None, flips=(0.0, math.pi), max_extra=None):
+    """Grasp the object of `est` and lift it by `lift` m. Grasps come from the perceived shape (grasp.candidates) unless `cands` is given;
+    the hand goes to a pre-grasp along the approach, straight down, closes, squeezes and lifts straight up. The gripper reading (it
+    follows the real finger position) falling to ~0 = missed or slipped: open, back up, another grasp (not like those tried).
+    centre_width: for things that roll (eggs, cylinders, balls) - their width across the fingers (m): the hand first closes slowly to
+    just wider than that, which pushes the thing to the middle between the fingers, then closes fully (closing straight to 0 saturates
+    both finger drives and leaves it where the first finger touched it; from acct2-fill_egg_holder).
+    max_extra: if the fingers stop more than this (m) wider than the grasp's planned width, something else is between them too (a
+    neighbour standing 1 cm away): open and take another grasp (from acct2-stack_blocks; e.g. 0.014).
+    -> Held (the arm holds the object at the lift pose) or None."""
+    arms = ctx.arms
+    if cands is None:
+        cands = yield from ctx.call(G.candidates, est, pool="cpu")
+    used, tries = [], 0
+    while True:
+        order = (arm, 1 - arm) if arm is not None else ((1, 0) if est.centre[0] > 0 else (0, 1))
+        if only_arm and arm is not None:
+            order = (arm,)
+        plan = yield from ctx.call(G.plan_pick, arms, cands, ctx.q.clone(), order, tuple(used), lift=lift, cam=ctx.head, other_mask=other_mask, obstacles=obstacles,
+                                   reach=reach, pre_d=pre_d, flips=flips, pool="cpu")
+        if plan is None:
+            ctx.note("pick: no reachable grasp", len(cands), "candidates")
+            return None
+        a, g = plan.arm, plan.g
+        used.append((g.pos, g.ang))
+        tries += 1
+        ctx.note("pick plan", plan.info)
+        oc = G.open_cmd(g.half)
+        if plan.q_hover is not None:
+            yield from ctx.run({a: safe_joint_move(arms, a, ctx.q[a], plan.q_hover, oc, via=ctx.shell.q_wide[a], v=v_move, tol=0.02, cap=70, what="to_hover", obstacles=obstacles, obstacle_margin=0.01)},
+                               "to_hover")
+            yield from ctx.run({a: line_or_move(arms, a, ctx.q[a], plan.hover, plan.pre, plan.R, oc, plan.q_pre, v=v_down, lim=lim_empty, cap=30, what="hover_down")}, "hover_down")
+        else:
+            yield from ctx.run({a: safe_joint_move(arms, a, ctx.q[a], plan.q_pre, oc, via=ctx.shell.q_wide[a], v=v_move, tol=0.02, cap=70, what="to_pre", obstacles=obstacles, obstacle_margin=0.01)},
+                               "to_pre")
+        yield from ctx.run({a: line_or_move(arms, a, ctx.q[a], plan.pre, plan.pos, plan.R, oc, plan.q, v=v_down, lim=lim_empty, v_end=v_end, end_len=0.02,
+                                            settle_tol=0.01, cap=40, what="down")}, "down")
+        if centre_width is not None:
+            yield from ctx.run({a: Grip(None, G.open_cmd(0.5 * centre_width + 0.002), min_t=3, cap=14, ramp=0.08, what="centre")}, "centre")
+        yield from ctx.run({a: Grip(None, close, min_t=3, cap=14, ramp=0.2, what="close")}, "close")
+        yield from ctx.run({a: Hold(None, close, n=3, what="squeeze")}, "squeeze")
+        ref = float(ctx.grip[a])
+        why = None
+        thin = g.cw <= 0.012  # a wall or a sheet between the fingers reads 0.03-0.08; nothing at all reads < 0.01 (stack_bowls held-out)
+        if ref < (EMPTY_READ if thin else SLIP_READ):
+            why = "missed"
+        elif max_extra is not None and calib.gap_of_reading(ref) > g.cw + max_extra:
+            why = "extra"
+        else:
+            def slipped(ref=ref, a=a, thin=thin):
+                r = float(ctx.grip[a])
+                if thin:
+                    return "slipped" if r < EMPTY_READ else None
+                return "slipped" if ref > HELD_READ and r < SLIP_READ else None
+
+            why = yield from ctx.run({a: line_or_move(arms, a, ctx.q[a], plan.pos, plan.lift, plan.R, close, plan.q_lift, v=v_lift, lim=lim_held, cap=60, what="lift")},
+                                     "lift", until=slipped)
+        if not why:
+            ctx.note("pick: holding", round(float(ctx.grip[a]), 3), "tries", tries)
+            return Held(a, plan, est, float(ctx.grip[a]), tries)
+        ctx.note("pick:", why, round(float(ctx.grip[a]), 3))
+        # open, back up along world z, and try another grasp
+        p, R = arms.fk(a, ctx.q[a])
+        p = p.numpy().astype(np.float64)
+        yield from ctx.run({a: Grip(None, 1.0, min_t=3, cap=8, ramp=0.25, what="open")}, "open")
+        yield from ctx.run({a: Line(arms, a, ctx.q[a], p, p + np.array([0.0, 0.0, 0.05]), R, 1.0, 0.012, cap=12, what="up")}, "up")
+        if tries > retries or (retry_by is not None and ctx.t > retry_by):
+            return None
+        if relook is not None and why in relook_on:  # the failed try may have moved the object: look where it is now, plan the next grasp there
+            est2, rinfo = yield from track_estimate(ctx, est, a, relook)
+            if rinfo.get("moved_mm") is not None and (rinfo["moved_mm"] > 3.0 or abs(rinfo["turned_deg"]) > 4.0):
+                est = est2
+                cands = regrasp(est) if regrasp is not None else (yield from ctx.call(G.candidates, est, pool="cpu"))
+                used = []
+
+
+def _rz(a):
+    c, s_ = math.cos(a), math.sin(a)
+    return np.array([[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]])
+
+
+def tcp_for(held: Held, target_xy, bottom_z, ref_xy=None, dyaw=0.0):
+    """TCP position that puts the held object's reference point (default: its footprint centre when grasped) over target_xy with its
+    bottom at bottom_z, the object turned by dyaw about the vertical from how it stood when grasped (the hand turns with it; the object
+    is assumed not to move in the fingers)."""
+    ref = np.asarray(held.est.centre if ref_xy is None else ref_xy, dtype=np.float64)
+    off = _rz(dyaw)[:2, :2] @ (held.plan.pos[:2] - ref)
+    return np.array([target_xy[0] + off[0], target_xy[1] + off[1], bottom_z + (held.plan.pos[2] - held.est.table_z)])
+
+
+def lower_until_contact(ctx, arm, R, floor_z, grip, v=0.003, lag=0.003, read_tol=0.04, what="lower_touch"):
+    """Lower the hand straight down (slowly) until what it holds meets something, or the TCP reaches floor_z. Contact = the arm falls
+    `lag` m further behind its command than it did in free motion at the start of the descent (joint encoders: a real arm has them),
+    or the gripper reading changes by `read_tol` (the thing was pushed along the fingers). -> (why: 'held up' | 'shifted' | None =
+    reached the floor, the TCP height where it stopped)."""
+    arms = ctx.arms
+    p, _ = arms.fk(arm, ctx.q[arm])
+    p = p.numpy().astype(np.float64)
+    if p[2] <= floor_z + 1e-4:
+        return None, float(p[2])
+    m = Line(arms, arm, ctx.q[arm], p, np.array([p[0], p[1], floor_z]), R, grip, v=v, lim=0.03, cap=int((p[2] - floor_z) / v) + 12, what=what)
+    free, reads, odd = [], [], [0]
+
+    def touched():
+        pc, _ = arms.fk(arm, ctx.tq[arm])
+        pa, _ = arms.fk(arm, ctx.q[arm])
+        d = float(pa[2] - pc[2])  # how far the hand is above where it was told to be
+        r = float(ctx.grip[arm])
+        if len(free) < 4:
+            free.append(d)
+            reads.append(r)
+            return None
+        if d > max(free) + lag:
+            return "held up"
+        # the reading wanders while the hand moves (0.07-0.17 on a thick bowl wall): only a change well beyond that, twice in a row
+        r0 = float(np.median(reads))
+        odd[0] = odd[0] + 1 if abs(r - r0) > max(read_tol, 0.6 * r0, 2.0 * float(np.ptp(reads))) else 0
+        return "shifted" if odd[0] >= 2 else None
+
+    why = yield from ctx.run({arm: m}, what, until=touched)
+    pa, _ = arms.fk(arm, ctx.q[arm])
+    if why:  # stop pushing: hold where the hand is now
+        ctx.tq[arm] = ctx.q[arm].clone()
+    ctx.note(what, why, round(float(pa[2]), 4), "floor", round(float(floor_z), 4))
+    return why, float(pa[2])
+
+
+def transport(ctx, held: Held, target_xy, carry_bottom, release_bottom, ref_xy=None, release_cmd=1.0, settle=4, rise=0.055, v=0.009, v_down=0.008,
+              lim=0.035, close=0.0, dyaw=0.0, touch_floor=None):
+    """Carry the held object to above target_xy at a bottom height of carry_bottom (straight up, straight across, slow and eased: a fast
+    wrist flings what the hand holds), lower it until its bottom is at release_bottom, open the hand to release_cmd, wait, rise, open fully.
+    dyaw: also turn the object by this angle about the vertical on the way (oriented placing: the pose it is put down in is its pose
+    when grasped moved to target_xy and turned by dyaw). -> True if every leg could be followed by the IK.
+    The gripper reading is watched on the way: if it falls to 'empty' the object has slipped out; the hand stops where it is, opens,
+    held.lost is set and False is returned (the script should look for the object again).
+    touch_floor: after the lowering to release_bottom, keep lowering slowly until the object meets what it is put on or into
+    (lower_until_contact), at most until its bottom is at touch_floor: for places whose exact height is not known (a bowl inside a
+    bowl). held.touch = (why, the object's bottom height when the hand stopped)."""
+    a, R, arms = held.arm, held.plan.R, ctx.arms
+    thin = held.plan.g.cw <= 0.012
+    had = float(ctx.grip[a]) >= (EMPTY_READ if thin else SLIP_READ)  # only a hand that reads 'holding' now can report a slip
+
+    def slipped():
+        return "slipped" if had and float(ctx.grip[a]) < (EMPTY_READ if thin else 0.5 * SLIP_READ) else None
+
+    R1 = None
+    if abs(dyaw) > 1e-4:
+        R1 = torch.tensor(_rz(dyaw) @ np.asarray(R.cpu().numpy() if hasattr(R, "cpu") else R, dtype=np.float64), dtype=torch.float32)
+    Rt = R if R1 is None else R1
+    p0, _ = arms.fk(a, ctx.q[a])
+    p0 = p0.numpy().astype(np.float64)
+    over = tcp_for(held, target_xy, carry_bottom, ref_xy, dyaw)
+    up = np.array([p0[0], p0[1], max(p0[2], over[2])])
+    over[2] = up[2]
+    rel = tcp_for(held, target_xy, release_bottom, ref_xy, dyaw)
+    ok = True
+    for name, pa, pb, vv, Ra, Rb in (("carry_up", p0, up, v, R, None), ("carry", up, over, v, R, R1), ("lower", over, rel, v_down, Rt, None)):
+        if np.linalg.norm(pb - pa) < 1e-4 and Rb is None:
+            continue
+        m = Line(arms, a, ctx.q[a], pa, pb, Ra, close, v=vv, R1=Rb, lim=lim, eased=name == "carry", cap=200, what=name)
+        if not m.ok:
+            qf, okf = arms.solve(a, tuple(pb), Rt if name != "carry_up" else R, ctx.q[a], seeds=24, iters=60)
+            ok &= bool(okf)
+            m = JointMove(qf, close, v=lim, tol=0.02, cap=120, what=name + "_joint")
+        why = yield from ctx.run({a: m}, name, until=slipped)
+        if why:
+            ctx.note("transport: slipped during", name, round(float(ctx.grip[a]), 3))
+            held.lost = True
+            yield from ctx.run({a: Grip(None, 1.0, min_t=2, cap=8, ramp=0.25, what="open")}, "open")
+            return False
+    if touch_floor is not None:
+        floor_tcp = tcp_for(held, target_xy, touch_floor, ref_xy, dyaw)[2]
+        why, z = yield from lower_until_contact(ctx, a, Rt, floor_tcp, close)
+        held.touch = (why, z - (held.plan.pos[2] - held.est.table_z))
+    yield from ctx.run({a: Grip(None, release_cmd, min_t=3, cap=10, ramp=0.15, what="let_go")}, "let_go")
+    yield from ctx.steps(settle)
+    p, _ = arms.fk(a, ctx.q[a])
+    p = p.numpy().astype(np.float64)
+    yield from ctx.run({a: Line(arms, a, ctx.q[a], p, p + np.array([0.0, 0.0, rise]), Rt, release_cmd, 0.012, cap=25, what="rise")}, "rise")
+    yield from ctx.run({a: Grip(None, 1.0, min_t=2, cap=8, ramp=0.25, what="open")}, "open")
+    return ok
+
+
+def _in_hand_job(cam, rgb, prompts, region, self_mask):
+    seg = S.segmenter()
+    res = seg.many(rgb, list(prompts), 0.15, 40)
+    best = 0.0
+    for text in prompts:
+        sc, ms = res[text]
+        for s_, m in zip(sc, ms):
+            if self_mask is not None:
+                m = m & ~self_mask
+            if m.sum() < 40:
+                continue
+            best = max(best, float((m & region).sum()) / max(1.0, float(region.sum())))
+    return best
+
+
+def in_hand(ctx, arm, prompts=("object",), min_share=0.25):
+    """Is something between `arm`'s fingers? A look with the arm's own wrist camera (no motion, one SAM 3 call): the share of the image
+    zone between and just beyond the fingertips that a mask for `prompts` covers. Complements the gripper reading (which says how
+    wide the fingers stopped). -> (bool, share)."""
+    import cv2
+
+    cam = ctx.wrist_cam(arm)
+    T = ctx.arms.fk_T(arm, ctx.q[arm])
+    a, u, z = T[:3, 0], T[:3, 1], T[:3, 2]
+    pts = np.array([T[:3, 3] + a * da + u * du + z * dz for da in (-0.015, 0.045) for du in (-0.02, 0.02) for dz in (-0.02, 0.02)])
+    uu, vv, d = cam.project(pts)
+    region = np.zeros((cam.H, cam.W), np.uint8)
+    if (d > 0.01).all():
+        cv2.fillConvexPoly(region, np.round(cv2.convexHull(np.stack((uu, vv), 1).astype(np.float32))).astype(np.int32), 1)
+    region = region.astype(bool)
+    if region.sum() < 50:
+        return False, 0.0
+    share = yield from ctx.call(_in_hand_job, cam, ctx.rgb(WR[arm]).copy(), list(prompts), region, finger_free_region(cam, arm, ctx.rig, ctx.q[arm], float(ctx.grip[arm])))
+    ctx.note("in_hand", arm, round(share, 2))
+    return share >= min_share, share
+
+
+def retreat(ctx, arm, grip=1.0, v=0.13):
+    """One arm back to the observation pose (out of the head camera's view and of the other arm's way)."""
+    yield from ctx.run({arm: JointMove(ctx.shell.q_wide[arm], grip, v=v, tol=0.03, cap=60, what="retreat")}, "retreat")
+
+
+def release(ctx, arm, opening=1.0, up=0.05):
+    """Open the hand and rise."""
+    yield from ctx.run({arm: Grip(None, opening, min_t=3, cap=10, ramp=0.25, what="open")}, "open")
+    p, R = ctx.arms.fk(arm, ctx.q[arm])
+    p = p.numpy().astype(np.float64)
+    yield from ctx.run({arm: Line(ctx.arms, arm, ctx.q[arm], p, p + np.array([0.0, 0.0, up]), R, opening, 0.012, cap=20, what="rise")}, "rise")
+
+
+def run_stroke(ctx, stroke):
+    """Run a planned push stroke (push.plan_stroke): the other arm out of the way, above the start, down, push, up."""
+    a = stroke.arm
+    other = 1 - a
+    ms = {a: JointMove(stroke.q_above, stroke.grip, v=0.18, tol=0.02, cap=50, what="push_above")}
+    if float((ctx.q[other] - ctx.shell.q_wide[other]).abs().max()) > 0.05:
+        ms[other] = JointMove(ctx.shell.q_wide[other], 1.0, v=0.13, tol=0.03, cap=60, what="retreat")
+    yield from ctx.run(ms, "push_above")
+    yield from ctx.run({a: Path(stroke.traj, stroke.grip, settle_tol=0.02, cap=4, what=stroke.kind)}, stroke.kind)
+
+
+def lab_of(rgb, mask):
+    """Median CIELAB colour of the masked pixels (OpenCV 8-bit Lab), or None."""
+    import cv2
+
+    if mask is None or mask.sum() < 20:
+        return None
+    return np.median(cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2LAB)[mask].astype(np.float32), 0)
+
+
+SAME_COLOUR = 30.0  # lab_dist under this: the same thing seen again (a red block and its grey target pad are ~60 apart)
+
+
+def lab_dist(lab, lab_ref):
+    """Distance between two median Lab colours: chroma in full, lightness at a third (shading and highlights change it most)."""
+    return float(math.sqrt(((lab[0] - lab_ref[0]) / 3.0) ** 2 + (lab[1] - lab_ref[1]) ** 2 + (lab[2] - lab_ref[2]) ** 2))
+
+
+def colour_dist(rgb, lab_ref):
+    """Per-pixel distance to a reference colour: chroma (a, b) in full, lightness at a third (shading changes it most)."""
+    import cv2
+
+    lab = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2LAB).astype(np.float32)
+    d = lab - np.asarray(lab_ref, dtype=np.float32)
+    return np.sqrt((d[..., 0] / 3.0) ** 2 + d[..., 1] ** 2 + d[..., 2] ** 2)
+
+
+def _plane_look_job(cam, rgb, prompts, self_mask, near_xy, height, centre, span, lab_ref=None, area_ref=None):
+    """A close wrist view of something on the table -> its footprint raster (upright body of the given height; 0 = flat): SAM 3 masks
+    for the prompts, the one whose table projection is nearest `near_xy` (and whose colour is nearest lab_ref: the object's colour
+    when it was first measured). If that mask is much smaller or larger than area_ref (m^2 of footprint) - the object lies on
+    something that looks like part of it, or SAM cut it - the pixels of the object's colour around it are used instead."""
+    import cv2
+
+    from . import planar as PL
+
+    seg = S.segmenter()
+    res = seg.many(rgb, list(prompts), 0.1, 60)
+    best = None
+    for text in prompts:
+        sc, ms = res[text]
+        for s, m in zip(sc, ms):
+            m = m & ~self_mask if self_mask is not None else m
+            if m.sum() < 60 or m.sum() > 150000:
+                continue
+            P = cam.mask_points_on_plane(m, TZ + 0.5 * height)
+            c = np.nanmedian(P, 0)[:2]
+            d = float(np.linalg.norm(c - near_xy))
+            val = d - 0.03 * float(s)
+            if lab_ref is not None:
+                lab = lab_of(rgb, m)
+                de = lab_dist(lab, lab_ref)
+                if de > SAME_COLOUR:  # something else (e.g. the object's target, of the same shape) when the object is not in view
+                    continue
+                val += 0.002 * de
+            if d < 0.08 and (best is None or val < best[0]):
+                best = (val, m, float(s), text, c)
+    info = {"found": best is not None}
+    m = None
+    if best is not None:
+        _, m, s, text, c = best
+        info.update(sam=round(s, 3), prompt=text)
+    r = None if m is None else PL.footprint([(cam, m, self_mask)], height, centre if centre is not None else c, span=span)
+    if lab_ref is not None and area_ref and (r is None or not (0.8 * area_ref < r.area < 1.25 * area_ref)):
+        # the object's colour, near where it should be
+        dist = colour_dist(rgb, lab_ref)
+        u, v, dd = cam.project(np.array([[near_xy[0], near_xy[1], TZ + 0.5 * height]]))
+        rad = 0.11 * cam.K[0] / max(float(dd[0]), 0.05)
+        yy, xx = np.mgrid[0 : rgb.shape[0], 0 : rgb.shape[1]]
+        win = (xx - u[0]) ** 2 + (yy - v[0]) ** 2 < rad ** 2
+        cm = ((dist < 16.0) & win).astype(np.uint8)
+        if self_mask is not None:
+            cm &= ~self_mask.astype(np.uint8) & 1
+        cm = cv2.morphologyEx(cm, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        nl, lab_img, st, _ = cv2.connectedComponentsWithStats(cm, 8)
+        if nl > 1:
+            k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+            cmask = lab_img == k
+            c2 = np.nanmedian(cam.mask_points_on_plane(cmask, TZ + 0.5 * height), 0)[:2]
+            r2 = PL.footprint([(cam, cmask, self_mask)], height, c2, span=span)
+            if r is None or abs(r2.area - area_ref) < abs(r.area - area_ref):
+                r, m = r2, cmask
+                info.update(found=True, by="colour")
+    if r is None:
+        return None, info
+    border = bool(m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any())
+    info.update(area_cm2=round(r.area * 1e4, 1), border=border, mask=m)
+    return r, info
+
+
+def plane_look(ctx, arm, centre, yaw, prompts, height, span=0.24, look_height=0.14, v=0.18, lab_ref=None, area_ref=None):
+    """Look closely at a thing on the table with `arm`'s wrist camera (hand pointing down at about `yaw`, the camera's axis near `centre`)
+    and return its footprint raster in the table plane (planar.Raster) with the look's info. None if no pose or nothing found."""
+    from . import push as PU
+
+    got = PU.look_pose(ctx.arms, arm, ctx.q[arm], centre, yaw, height=look_height)
+    if got is None:
+        ctx.note("plane_look: no pose", np.round(centre, 3).tolist())
+        return None, {"found": False, "pose": False}
+    q, A = got
+    yield from ctx.run({arm: JointMove(q, float(ctx.tg[arm]), v=v, tol=0.015, cap=45, what="plane_look")}, "plane_look")
+    yield from ctx.steps(2)
+    rgb = ctx.rgb(WR[arm]).copy()
+    cam = ctx.wrist_cam(arm)
+    r, info = yield from ctx.call(_plane_look_job, cam, rgb, list(prompts), wrist_self_mask(ctx, arm), np.asarray(centre[:2], dtype=np.float64), height, None, span,
+                                  lab_ref, area_ref)
+    info["yaw"] = round(float(A), 3)
+    mask = info.pop("mask", None)
+    if ctx.shell.hook:
+        ctx.shell.hook("look", ctx, {"rgb": rgb, "cam": cam, "view": None if r is None else View(cam, mask, None), "kind": "plane", "arm": arm})
+    return r, info
+
+
+def track_estimate(ctx, est: O.Estimate, arm, prompts, min_iou=0.55, lab_ref=None):
+    """Where a measured object is now, after something may have moved it on the table (a failed grasp, a push): one close wrist look,
+    its footprint registered to the estimate's outline; the estimate's points are moved by that rigid motion. -> (Estimate, info);
+    the estimate is returned unchanged when the look does not match (iou < min_iou: it may have toppled; the caller decides)."""
+    from . import planar as PL
+
+    cols = O.footprint(est.points, est.res, est.table_z, "shadow")
+    old = PL.raster_of_points(cols, est.res, centre=np.array(est.centre))
+    _, Rh = ctx.arms.fk(arm, ctx.q[arm])
+    yaw = math.atan2(float(Rh[1, 1]), float(Rh[0, 1]))  # the hand's present heading: the smallest move to the look pose
+    seen, info = yield from plane_look(ctx, arm, np.array(est.centre), yaw, prompts, est.height, lab_ref=lab_ref, area_ref=old.area)
+    if seen is None:
+        return est, {"moved": None, **info}
+    T = yield from ctx.call(PL.register, old, seen, 0.0, math.radians(180.0), pool="cpu")
+    if T is None or T["iou"] < min_iou:
+        return est, {"moved": None, "iou": None if T is None else round(T["iou"], 3)}
+    P = est.points.copy()
+    P[:, :2] = PL.apply(T, P[:, :2])
+    new = O.summarise(P, est.res, source=est.source + "+tracked", seen=est.height_seen, table_z=est.table_z, mode="shadow", info=dict(est.info))
+    new.views = []
+    info = {"moved_mm": round(1000 * float(np.linalg.norm(T["centre"] - T["c"])), 1), "turned_deg": round(math.degrees(T["theta"]), 1), "iou": round(T["iou"], 3)}
+    ctx.note("tracked", info)
+    return new, info
+
+
+# ---------------------------------------------------------------------- two arms
+
+
+def wait_until(ctx, pred, max_steps=10 ** 6):
+    """Hold still until pred() is true (or max_steps have passed). -> whether it became true."""
+    for _ in range(max_steps):
+        if pred():
+            return True
+        yield
+    return bool(pred())
+
+
+def claim(ctx, arm, station, max_steps=10 ** 6):
+    """Wait until `arm` can take the station lock `station` (any name: "stack", "middle", ...), then hold it; the check and the take
+    happen in the same control step, so two arms never both get it. Release with ctx.ws.release(arm[, station]). -> whether it got it."""
+    for _ in range(max_steps):
+        if ctx.ws.claim(arm, station):
+            return True
+        yield
+    return ctx.ws.claim(arm, station)
+
+
+def tcp_xy(ctx, arm):
+    p, _ = ctx.arms.fk(arm, ctx.q[arm])
+    return p.numpy().astype(np.float64)[:2]
+
+
+def other_far(ctx, arm, xy, dist=0.22):
+    """Whether the other arm's hand is at least `dist` (horizontal) from the table point xy: a cheap test before entering a shared place."""
+    return float(np.linalg.norm(tcp_xy(ctx, 1 - arm) - np.asarray(xy[:2]))) >= dist
+
+
+def go_home(ctx, arms=(0, 1), grip=1.0, v=0.13):
+    """Arms back to where the episode started (many tasks score only with both hands home)."""
+    ms = {a: safe_joint_move(ctx.arms, a, ctx.q[a], ctx.q_start[a], grip, via=ctx.shell.q_wide[a], v=v, tol=0.02, cap=80, what="home") for a in arms}
+    yield from ctx.run(ms, "go_home")
+
+
+def finish(ctx, repair=None, wait=6, rounds=1, arms=(0, 1)):
+    """End of a script: both hands home, then look at the result once more and redo what is not right.
+    repair(ctx) is a generator the script supplies: it should observe the scene again, fix what failed and return False when it found
+    nothing to fix. It is only called while the episode is still being stepped `wait` steps after the hands are home (RoboDojo stops
+    stepping an env that has succeeded), at most `rounds` times; after it the hands go home again. Then the script holds still."""
+    for k in range(rounds + 1):
+        yield from go_home(ctx, arms)
+        if repair is None or k == rounds:
+            break
+        yield from ctx.steps(wait)
+        ctx.note("still running after going home: check and repair", k + 1)
+        did = yield from repair(ctx)
+        if did is False:
+            break
+    yield from hold(ctx)
+
+
+def hold(ctx, n=10 ** 6):
+    yield from ctx.steps(n)
+
+
+# ---------------------------------------------------------------------- the end of a script: work until the script's own check says done
+
+
+def head_sees(ctx, pts, min_share=0.8):  # [src:hand-set] 0.8: most of the place has to be in view, a sliver behind a link is tolerated
+    """Whether the head camera sees the places pts (N, 3) with the arms where they are now: the share of the points that project into
+    the image and not onto the robot's own arms (robot model) is at least min_share. A check uses it to decide whether it can judge
+    from where the hands are or has to take them out of the way first. -> (bool, share)."""
+    pts = np.asarray(pts, dtype=np.float64).reshape(-1, 3)
+    if not len(pts):
+        return False, 0.0
+    cam = ctx.head
+    u, v, d = cam.project(pts)
+    ui, vi = np.floor(u).astype(int), np.floor(v).astype(int)
+    free = (d > 0.05) & (ui >= 0) & (ui < cam.W) & (vi >= 0) & (vi < cam.H)
+    rm = robot_mask(cam, ctx.arms, ctx.q)
+    free[free] = ~rm[vi[free], ui[free]]
+    share = float(free.mean())
+    return share >= min_share, share
+
+
+def at_home(ctx, arms=(0, 1), tol=0.03, open_cmd=0.99):  # [src:calib] go_home's own arrival tolerance (0.02 rad) plus a margin
+    """Whether the arms are where the episode started, with the fingers commanded open (what go_home leaves)."""
+    return all(float(np.abs(np.asarray(ctx.q[a], dtype=np.float64) - np.asarray(ctx.q_start[a], dtype=np.float64)).max()) < tol
+               and float(ctx.tg[a]) >= open_cmd for a in arms)
+
+
+def _until_done_call(ctx, fn, *args):
+    """Run a script's check / repair / home (a generator function or a plain function). An error inside it is printed and noted and
+    must not end the loop. -> (ran without error, its return value)."""
+    import inspect
+    import traceback
+
+    try:
+        r = fn(ctx, *args)
+        if inspect.isgenerator(r):
+            r = yield from r
+        return True, r
+    except Exception as e:  # GeneratorExit (the episode's end) is not an Exception and passes through
+        traceback.print_exc()
+        ctx.note("until_done", "error in", getattr(fn, "__name__", "?"), repr(e))
+        return False, None
+
+
+# [src:hand-set] process parameters of the loop, in control steps; none is tied to a task or to an episode length:
+#   pause 6     the hands rest this long at home before the first look back (the scene settles; the wait finish() used)
+#   longest 200 the longest rest between two looks at a finished scene, and the longest back-off rest
+#   rest 8      the first back-off rest (a little longer than the pause); every further one in a row is twice as long
+#   patience 3  repairs in a row without a 'done' before a back-off rest
+def work_until_done(ctx, check, repair, home=None, arms=(0, 1), pause=6, patience=3, rest=8, longest=200):
+    """The end of a script (replaces finish): work until the script's own check says everything is where it belongs, then reset the
+    arms, keep looking, and go back to work whenever the check stops saying so. It never returns: the loop goes on for as long as the
+    policy is asked for actions. Nothing here reads whether, or for how long, the episode has been running.
+
+    check(ctx) -> (done, what) | done. The script's own judgement, from its cameras and gripper readings: is everything in its place,
+        and if not, what is wrong (`what` is handed to repair unchanged). It looks and never touches the scene. It should look from
+        where the hands are when the camera sees what matters (head_sees) and move them out of the way only when it does not: after a
+        'done' the hands are home and check is called again from there, so a check that always sends the hands out makes the robot
+        leave home on every look.
+    repair(ctx, what) -> False when it can do nothing about `what` (nothing reachable, no plan, the thing is lost); anything else when
+        it tried. It need not judge its own result: check does that next.
+    home(ctx): the reset after a 'done'; default go_home(ctx, arms) (both arms to where the episode started, fingers open). A script
+        whose hands must leave the scene along a particular path passes its own. It is skipped when the hands are already home.
+
+    The loop:
+      check -> done:     reset; rest `pause` steps; check again (from home). While it keeps saying done nothing is touched and every
+                         rest is twice the one before (up to `longest`): the looks thin out, they never stop.
+            -> not done: repair(ctx, what); then check again.
+    Backing off (the same bad action is not repeated at full rate, and the loop is never cut by a step count):
+      - repair returned False, or check / repair raised an error: hold still for `rest` steps, then check again (things may have
+        settled, a new look may see more). Every such rest in a row is twice the one before, up to `longest`.
+      - repair tried but check still says not done: the next repair follows at once, since it starts from a fresh look; after every
+        `patience` repairs in a row without a 'done' the same doubling rest comes first.
+      A 'done' puts both rests back to their first values. ctx.mem['until_done'] holds the counts (checks, done, repairs, streak =
+      repairs since the last 'done', rests): a repair that wants to change its approach after a failure reads streak there.
+    """
+    if home is None:
+        def home(c):
+            yield from go_home(c, arms)
+    n = ctx.mem["until_done"] = ctx.result["until_done"] = dict(checks=0, done=0, repairs=0, streak=0, rests=0)
+    look, nap = pause, rest
+    while True:
+        t0 = ctx.t
+        judged, verdict = yield from _until_done_call(ctx, check)
+        done, what = (bool(verdict[0]), verdict[1]) if isinstance(verdict, tuple) and len(verdict) == 2 else (bool(verdict), None)
+        n["checks"] += 1
+        ctx.note("until_done", "check", n["checks"], "done" if done else "not done" if judged else "no verdict", repr(what)[:160])
+        if done:
+            n["done"] += 1
+            n["streak"], nap = 0, rest
+            if not at_home(ctx, arms):
+                yield from _until_done_call(ctx, home)
+            yield from ctx.steps(look)
+            look = min(2 * look, longest)
+            continue
+        look = pause
+        tried = False
+        if judged:
+            n["repairs"] += 1
+            n["streak"] += 1
+            ran, did = yield from _until_done_call(ctx, repair, what)
+            tried = ran and did is not False
+        if not tried or n["streak"] % patience == 0:
+            n["rests"] += 1
+            ctx.note("until_done", "rest", nap, "repair tried" if tried else "nothing could be done", "streak", n["streak"])
+            yield from ctx.steps(nap)
+            nap = min(2 * nap, longest)
+        elif ctx.t == t0:
+            yield  # a check and a repair that took no control step: never spin inside one step

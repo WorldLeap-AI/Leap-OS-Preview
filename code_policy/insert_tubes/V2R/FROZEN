@@ -1,0 +1,2 @@
+candidate 2026-11-18 17:42:55 from versions/insert_tubes_V1R + until_done_block.py (d486e63f) + _insert_tubes_look.py insert_tubes.py 
+V2R = a byte copy of tasks/fix_o2/insert_tubes/c2 (the held-out arm), copied 2026-11-18 22:06:18 CST by acct2 fix_o2; MD5SUMS unchanged (md5 774725be0b91c274e36013f0077ccbe1)

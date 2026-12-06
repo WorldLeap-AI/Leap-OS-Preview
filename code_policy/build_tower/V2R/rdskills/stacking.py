@@ -1,0 +1,175 @@
+"""Stacking skill: build one stack out of things of a kind, where both arms reach.
+
+Open containers (nest=True: bowl, cup, ...) are nested: each is measured with a low and a top wrist look (rim circle, height), pinched
+by its rim (one finger inside, one outside), carried over the stack and let go just above where it will sit.
+Solid things (nest=False: block, box, ...) are put on top of each other: measured the same way (top face centre, height), grasped from
+the perceived shape, lowered until their bottom is just above the stack's top, released.
+If nothing stands in the middle of the table, the thing nearest the middle is moved there first and becomes the base.
+Scripts call `yield from build_stack(ctx, prompts, n_want, nest, budget)`; nothing here knows a task."""
+
+import numpy as np
+
+from . import calib, grasp as G, objects as O, skills as S
+
+TZ = calib.TABLE_Z
+
+
+def _site(items, radius):
+    """A free spot in the middle of the table for the stack: clear of every item by its radius + 3 cm."""
+    for y in (-0.13, -0.08, -0.18, -0.03):
+        for x in (0.0, 0.06, -0.06, 0.12, -0.12):
+            if all(np.hypot(f.xy[0] - x, f.xy[1] - y) > 2 * radius + 0.03 for f in items):
+                return np.array([x, y])
+    return None
+
+
+def on_stack(head, mask, xy, top, tol):
+    """Is the thing of this head mask on the stack at `xy` (top `top` m above the table)? Its mask centre's viewing ray must pass within
+    `tol` of the stack's vertical axis somewhere between the table and just above the top. (Where the ray meets the table is 4-5 cm
+    farther from the camera for a thing that sits high: comparing that point with the stack's position called the stack's own top
+    member 'loose', and it was taken off again; reported by acct2-stack_blocks.)"""
+    for z in np.linspace(TZ, TZ + top + 0.03, 6):
+        p = np.nanmedian(head.mask_points_on_plane(mask, float(z)), 0)[:2]
+        if np.hypot(p[0] - xy[0], p[1] - xy[1]) < tol:
+            return True
+    return False
+
+
+def _measure(ctx, f, prompts, nest, arm=None):
+    """-> (Estimate, reference point xy (rim centre / top face centre), grasp candidates or None for the default search)."""
+    est = yield from S.inspect(ctx, f, prompts, looks=("low", "top"), arm=arm, only_arm=arm is not None)  # the top look: rim / top face centre to ~1 mm
+    if est is None or not est.ok:
+        return None
+    if nest:
+        rc, _ = O.rim_circle(est)
+        return est, rc, G.rim_grasps(est)
+    return est, np.array(est.centre), None
+
+
+def _move(ctx, f, prompts, nest, target, heights, release_cmd, arm=None, station=None):
+    """Measure one thing, grasp it, carry it so that its reference point is over `target`, let go.
+    heights() -> (carry_bottom, drop_bottom, floor or None): asked again just before the carry (the stack may have grown meanwhile);
+    with a floor the thing is lowered from drop_bottom until it touches (at most to the floor) before the hand lets go.
+    arm: the only arm to use (inside ctx.parallel); station: a lock to hold from before the carry until the hand has left.
+    -> Estimate or None."""
+    got = yield from _measure(ctx, f, prompts, nest, arm)
+    if got is None:
+        return None
+    est, ref, cands = got
+    carry, drop, floor = heights()
+    # a thing pinched by its rim is lifted slowly: a quick lift makes it swing down about the pinch, and it stays hanging
+    held = yield from S.pick(ctx, est, cands=cands, lift=0.05, retries=2, relook=prompts, regrasp=(lambda e: G.rim_grasps(e)) if nest else None,
+                             arm=arm, only_arm=arm is not None, v_lift=0.003 if nest else 0.010,
+                             reach=lambda pos: [np.r_[target + (pos[:2] - ref), carry + pos[2] - TZ], np.r_[target + (pos[:2] - ref), drop + pos[2] - TZ]])
+    if held is None:
+        ctx.note("no grasp for the thing at", np.round(ref, 3).tolist())
+        return None
+    if station is not None:
+        yield from S.claim(ctx, held.arm, station)
+        yield from S.wait_until(ctx, lambda: S.other_far(ctx, held.arm, target, 0.22), max_steps=60)
+    carry, drop, floor = heights()
+    yield from S.transport(ctx, held, target, carry, drop, ref_xy=ref if nest else np.array(held.est.centre), release_cmd=release_cmd,
+                           v=0.006 if nest else 0.012, rise=0.055 if nest else 0.05, touch_floor=floor, touch_reading=not nest)
+    if station is not None:
+        yield from S.retreat(ctx, held.arm)
+        ctx.ws.release(held.arm, station)
+    if held.lost:
+        return None
+    held.est.info["rest"] = None if held.touch is None or held.touch[0] is None else held.touch[1] - TZ  # where its bottom met the stack
+    return held.est
+
+
+def build_stack(ctx, prompts, n_want=3, nest=False, budget=800, parallel=True):
+    """Stack up to n_want things found with the SAM 3 `prompts`. budget: control steps the caller allows before no new move is started.
+    parallel: the things left and right of the stack are fetched by the two arms at the same time (each measures and grasps its own;
+    only one hand at a time is over the stack: station lock "stack").
+    -> the stack dict(xy, top, bottom, n) or None. The arms are left where the last move ended (call skills.go_home after)."""
+    step_up = 0.02 if nest else None  # nested: prior for how much higher the next one sits; solid: its own height
+    rel = 0.02 if nest else 0.004  # lower to this far above where it should rest (nested: then on until it touches; solid: let go)
+    stack = None  # dict(xy, top (height of the stack's top above the table), bottom (of its top member), n)
+
+    def heights():
+        rest = stack["bottom"] + step_up if nest else stack["top"]  # where the next one's bottom will rest
+        # nested: how deep one sits in the other is not known (wall thickness, shape): lower until it touches, at most to 3 mm above
+        # the bottom of the one below
+        return TZ + stack["top"] + (0.065 if nest else 0.04), TZ + rest + rel, (TZ + stack["bottom"] + 0.006) if nest else None
+
+    def add(est):
+        rest = stack["bottom"] + step_up if nest else stack["top"]
+        if nest and est.info.get("rest") is not None:  # measured when it touched
+            rest = max(stack["bottom"] + 0.003, min(float(est.info["rest"]), stack["top"]))
+        stack["bottom"], stack["top"], stack["n"] = rest, rest + est.height, stack["n"] + 1
+
+    def fetch(arm, items):
+        """One arm's share: its things one after the other; over the stack only with the lock."""
+        n = 0
+        for f in items:
+            if ctx.t > 0.86 * budget:
+                break
+            est = yield from _move(ctx, f, prompts, nest, stack["xy"], heights, 0.45 if nest else 1.0, arm=arm, station="stack")
+            if est is None:
+                ctx.ws.release(arm, "stack")
+                yield from S.retreat(ctx, arm)
+                continue
+            add(est)
+            n += 1
+        return n
+
+    for round_ in range(3):
+        if ctx.t > 0.75 * budget:
+            break
+        yield from S.observe_pose(ctx)
+        found = yield from S.see(ctx, prompts, threshold=0.3)
+        yield from S.scene(ctx)
+        tol = 0.06 if nest else 0.035
+        loose = found[:n_want] if stack is None else [f for f in found if not on_stack(ctx.head, f.mask, stack["xy"], stack["top"], tol)]
+        ctx.note("round", round_, "seen", len(found), "loose", len(loose))
+        if not loose or (stack is None and len(loose) < 2):
+            break
+        if stack is not None and round_ > 0:
+            # something is off the stack although every move was made: the stack is not what the bookkeeping says. Measure it again
+            # (one low look at the thing standing on the stack's spot) before putting anything more on it
+            mine = [f for f in found if on_stack(ctx.head, f.mask, stack["xy"], stack["top"], tol)]
+            if mine:
+                e = yield from S.inspect(ctx, mine[0], prompts, looks=("low",))
+                if e is not None and e.ok and e.height_seen >= 0.5:
+                    n_now = 1 + int(round(max(e.height - stack["h0"], 0.0) / step_up)) if nest else max(1, int(round(e.height / max(stack["h0"], 1e-3))))
+                    ctx.note("stack measured again", {"top": round(e.height, 3), "was": round(stack["top"], 3), "n": n_now, "counted": stack["n"]})
+                    stack.update(top=e.height, bottom=max(e.height - stack["h0"], 0.0) if nest else 0.0, n=n_now)
+        if stack is None:
+            central = [f for f in loose if abs(f.xy[0]) <= 0.2 and f.xy[1] <= 0.02]
+            if central:
+                base = min(central, key=lambda f: abs(f.xy[0]) + 0.3 * sum(np.hypot(f.xy[0] - g.xy[0], f.xy[1] - g.xy[1]) for g in loose))
+                got = yield from _measure(ctx, base, prompts, nest)
+                if got is None:
+                    break
+                stack = {"xy": got[1], "top": got[0].height, "bottom": 0.0, "n": 1, "h0": got[0].height}
+            else:  # nothing where both arms reach: carry the one nearest the middle to a free spot there; that is where it then stands
+                base = min(loose, key=lambda f: abs(f.xy[0]))
+                site = _site([f for f in loose if f is not base], 0.08 if nest else 0.03)
+                if site is None:
+                    break
+                ctx.note("move base to", np.round(site, 3).tolist())
+                est = yield from _move(ctx, base, prompts, nest, site, lambda: (TZ + 0.10, TZ + (0.012 if nest else 0.004), (TZ + 0.001) if nest else None),
+                                       0.5 if nest else 1.0)
+                if est is None:
+                    continue
+                stack = {"xy": site, "top": est.height, "bottom": 0.0, "n": 1, "h0": est.height}
+            ctx.note("base", np.round(stack["xy"], 3).tolist(), "h", round(stack["top"], 3))
+            loose = [f for f in loose if f is not base]
+        loose.sort(key=lambda f: np.hypot(f.xy[0] - stack["xy"][0], f.xy[1] - stack["xy"][1]))
+        if parallel:
+            for a in (0, 1):  # both hands off the stack before the two shares start
+                if float((ctx.q[a] - ctx.shell.q_wide[a]).abs().max()) > 0.05:
+                    yield from S.retreat(ctx, a)
+            left = [f for f in loose if f.xy[0] < stack["xy"][0]]
+            right = [f for f in loose if f.xy[0] >= stack["xy"][0]]
+            yield from ctx.parallel(fetch(0, left), fetch(1, right))
+        else:
+            for f in loose:
+                if ctx.t > 0.86 * budget:
+                    break
+                est = yield from _move(ctx, f, prompts, nest, stack["xy"], heights, 0.45 if nest else 1.0)
+                if est is not None:
+                    add(est)
+    return stack

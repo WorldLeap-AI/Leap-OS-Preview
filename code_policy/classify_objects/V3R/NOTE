@@ -1,0 +1,1 @@
+o2_class candidate C1 (classify_objects) = V2R + development switch RDSK_CLS_EXPLORE removed (WALL constant) + put_in faster: carry 0.024 m/step (bulky 0.015), joint limit 0.09 (0.05), lowering settle 0.03 rad, let-go ramp 0.3 + 2 steps, rise 0.02 m/step

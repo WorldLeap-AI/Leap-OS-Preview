@@ -1,0 +1,5 @@
+frozen 2026-11-11 21:04:43 scripts=fill_pen_holder
+copied 2026-11-11 22:18:02 byte for byte from versions/fill_pen_holder_V5Rdev2 (the snapshot the held-out A/B against V4R was run on; MD5SUMS unchanged)
+
+fix_o3 code copy w5: w1 (= the scoring snapshot, byte copy) + rdskills/skills.py with the lib_finish work_until_done block appended (md5 6319c39bc261b1551d5b73a6cf098d0f) + rdskills/scripts/{_fill_pen_holder.py,fill_pen_holder.py} from new5/
+frozen 2026-11-19 11:31:58 as fill_pen_holder_V6R by acct2 fix_o3: copied byte for byte from kt4 /root/robodojo/tasks/fix_o3/fill_pen_holder/w5 (the candidate named in the criterion, REPORTS 2026-11-19 09:25 acct2 fix_o3 info; held-out REPORTS 11:31 heldout: seed 108 L0-59 + 109 L0-29, V5R 41/90, w5 48/90, passed the non-inferiority bounds). w5 = skills/versions/fill_pen_holder_V5R byte for byte + rdskills/scripts/{fill_pen_holder.py,_fill_pen_holder.py} (fix list items, see ~/robodojo-acct2/fix/fix_o3/STATUS.md) + rdskills/skills.py with the lib_finish work_until_done block (12:25 version, md5 6319c39b) appended. Not made by tools/freeze.sh.

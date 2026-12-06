@@ -1,0 +1,2 @@
+frozen 2026-11-18 21:24:34 candidate classify_objects_by_language/c1 from classify_objects_by_language/w1 (fix_o5); base snapshot frozen 2026-11-13 18:55:58 scripts=classify_objects_by_language
+V4R = a byte copy of tasks/fix_o5/classify_objects_by_language/c1 (the held-out arm), copied 2026-11-19 00:31:25 CST by acct2 fix_o5; MD5SUMS unchanged

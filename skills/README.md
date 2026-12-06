@@ -16,7 +16,7 @@
 ## 一套系统怎么跑所有任务
 
 ```
-RoboDojo eval client ──ws── XPolicyLab/policy/RdSkill（adapter/RdSkill，统一转发器）──socket── tools/server.py（rdskills.policy.Policy）
+RoboDojo eval client ──ws── XPolicyLab/policy/Leap_OS_Preview（adapter/Leap_OS_Preview，统一转发器）──socket── tools/server.py（rdskills.policy.Policy）
 ```
 
 - `Policy`（`rdskills/policy.py`）：每个 env 一个 `Agent`，跑一个**脚本**（Python 生成器，每个控制步 yield 一次，用 `yield from skills.xxx(ctx, ...)` 调技能）。
@@ -106,7 +106,7 @@ rdskills/
                   （handover.handover / refit、tooluse.sweep、stacking.build_stack、jobs.run_workers 也是技能生成器，在各自模块里）
   policy.py       通用策略壳   ground.py  指令 → 脚本   scripts/  薄脚本   data/wrist_self_open.npz  腕部图里自己手指的标定掩码
   dev/            只在开发里用：sim_env.py（进程内官方 env，可加真值深度 / 外参）、truth.py（物体真值）
-adapter/RdSkill/  XPolicyLab 统一转发器（deploy.py 是普通 episode 循环）
+adapter/Leap_OS_Preview/  XPolicyLab 统一转发器（deploy.py 是普通 episode 循环）
 tools/
   collect_views.py   多视角数据采集（留出布局）      eval_perception.py  感知精度表（单目 vs 多相机）
   eval_inproc.py     进程内留出评测（RoboDojo 自己的循环和打分；--script 强制跑一个开发脚本） server.py + eval_official.sh  官方路线

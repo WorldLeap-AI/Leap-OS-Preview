@@ -57,7 +57,7 @@ os.makedirs(OUT, exist_ok=True)
 
 
 def main():
-    env, n = make_env(app, args.task_name, args.num_envs, args.seed, name="RdSkill")
+    env, n = make_env(app, args.task_name, args.num_envs, args.seed, name="Leap_OS_Preview")
     seeds = [args.first + i for i in range(n)]
     truth0, traces = {}, {}
 

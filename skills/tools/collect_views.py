@@ -29,8 +29,8 @@ parser.add_argument("--no_depth", action="store_true")
 parser.add_argument("--policy_name", default=None, help="an XPolicyLab policy in the overlay (RoboDojo imports XPolicyLab.policy.<name>.deploy)")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
-if args.policy_name is None:  # our own forwarder (adapter/RdSkill, copied into the overlay): the plain episode loop
-    args.policy_name = "RdSkill"
+if args.policy_name is None:  # our own forwarder (adapter/Leap_OS_Preview, copied into the overlay): the plain episode loop
+    args.policy_name = "Leap_OS_Preview"
 
 from env.camera_manager.capture.render_sync import add_zero_delay_kit_args  # noqa: E402
 

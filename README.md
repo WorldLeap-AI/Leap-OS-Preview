@@ -1,14 +1,14 @@
 # solve_robodojo
 
 Our policies for the 42 tasks of RoboDojo Verified (v1.1). Each task has one policy folder. All of them are built from one
-skill library and connect to RoboDojo through the same XPolicyLab policy, `RdSkill`.
+skill library and connect to RoboDojo through the same XPolicyLab policy, `Leap_OS_Preview`.
 
 ## Repository layout
 
 ```
 code_policy/<task>/<version>/   the policy for <task>, used for every mode of the task (one folder per task)
     rdskills/                   policy code: the task script in rdskills/scripts/, the skill modules it uses, small data files
-    adapter/RdSkill/            XPolicyLab policy that forwards observations to the policy server (the same in every folder)
+    adapter/Leap_OS_Preview/            XPolicyLab policy that forwards observations to the policy server (the same in every folder)
     tools/server.py             the policy server; the other files in tools/ are our own launch helpers
     FROZEN, MD5SUMS             freeze record and checksums of the folder
 skills/                         development copy of the skill library; not used to run the policies
@@ -86,7 +86,7 @@ targets (`action_type: joint`). The policy also reads the robot model and camera
 ### Install the adapter (once)
 
 ```bash
-cp -r code_policy/align_blocks/V4R/adapter/RdSkill $RD/XPolicyLab/policy/RdSkill   # identical in every task folder
+cp -r code_policy/align_blocks/V4R/adapter/Leap_OS_Preview $RD/XPolicyLab/policy/Leap_OS_Preview   # identical in every task folder
 ```
 
 ### One run
@@ -103,23 +103,23 @@ PORT=21400; RD_PORT=21500   # any two free ports
 # 1. policy server, started from the task's folder; wait until it prints "[rd_server] serving on 21500"
 cd $CODE
 CUDA_VISIBLE_DEVICES=$GPU ROBODOJO_ROOT=$RD RDSK_SAM3=/path/to/sam3 RDSK_WEIGHTS=/path/to/weights \
-  PYTHONPATH=$LIBS:$RD:$RD/XPolicyLab:$CODE $SERVER_PY -u tools/server.py --port $RD_PORT --warm &
+  PYTHONPATH=$LIBS:$RD:$RD/XPolicyLab:$CODE $SERVER_PY -u tools/server.py --port $RD_PORT --env_cfg_type arx_x5 --action_type joint --seed $SEED --warm &
 
-# 2. XPolicyLab policy server with the RdSkill config
+# 2. XPolicyLab policy server with the Leap_OS_Preview config
 cd $RD/XPolicyLab
-PYTHONPATH=$RD:$RD/XPolicyLab $XPL_PY setup_policy_server.py --config_path policy/RdSkill/deploy.yml --overrides \
-  port=$PORT host=localhost bench_name=RoboDojo task_name=$TASK env_cfg_type=arx_x5 seed=$SEED action_type=joint rd_port=$RD_PORT &
+PYTHONPATH=$RD:$RD/XPolicyLab $XPL_PY setup_policy_server.py --config_path policy/Leap_OS_Preview/deploy.yml --overrides \
+  port=$PORT host=localhost bench_name=RoboDojo task_name=$TASK ckpt_name=default env_cfg_type=arx_x5 seed=$SEED action_type=joint rd_port=$RD_PORT &
 
 # 3. RoboDojo's eval client (the one `scripts/robodojo.sh client` runs), in the Isaac Sim environment
 cd $RD
 bash scripts/eval_policy.sh --root_dir $RD --task_name $TASK --env_cfg_type arx_x5 --device_id $GPU \
-  --policy_name RdSkill --port $PORT --seed $SEED
+  --policy_name Leap_OS_Preview --port $PORT --seed $SEED
 
 # 4. stop both servers before the next run
 kill %1 %2
 ```
 
-Results are written to `$RD/eval_result/RoboDojo/$TASK/RdSkill/arx_x5/`.
+Results are written to `$RD/eval_result/RoboDojo/$TASK/Leap_OS_Preview/arx_x5/`.
 
 - Start the policy server again for every run. It loads the task scripts of the folder it is started from, so each task needs
   its own folder.

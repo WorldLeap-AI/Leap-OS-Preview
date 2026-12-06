@@ -24,7 +24,7 @@ src = d["tasks"][a.task + "@skills"]
 key = a.task + "@v11"
 t = d["tasks"].get(key)
 if t is None:
-    t = d["tasks"][key] = {"dimension": src["dimension"], "modes": dict(src["modes"]), "short": src["short"], "policy": "RdSkill",
+    t = d["tasks"][key] = {"dimension": src["dimension"], "modes": dict(src["modes"]), "short": src["short"], "policy": "Leap_OS_Preview",
                            "result_root": f"/root/robodojo/skills/overlays_v11/{a.task}/eval_result/RoboDojo", "current": a.version, "versions": {},
                            "owner": a.owner, "port_base": src.get("port_base", 29000),
                            "track": "real-robot on RoboDojo Verified (v1.1: code 87c8315, assets 2026.12.01), rdskills"}

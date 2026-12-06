@@ -1,7 +1,7 @@
 """Monocular metric depth from generic pretrained models (Depth Anything V2 Metric Indoor, Depth Pro), rescaled to the calibrated
 table plane: the table is a known surface, so the depth map's scale (and a shift) are fitted on table pixels before use.
 
-Weights: /root/robodojo/skills/weights/<name> (hf-mirror, see README). Models load lazily; depth(rgb, cam) -> metres (H, W).
+Weights: <RDSK_WEIGHTS>/<name> (default: weights/<name>, see README). Models load lazily; depth(rgb, cam) -> metres (H, W).
 """
 
 from __future__ import annotations
@@ -16,7 +16,8 @@ import torch
 from . import calib
 from .cameras import Cam
 
-WEIGHTS = os.environ.get("RDSK_WEIGHTS", "/root/robodojo/skills/weights")
+_PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEIGHTS = os.environ.get("RDSK_WEIGHTS", os.path.join(_PKG_ROOT, "weights"))
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 MODELS = {
     "da2": ("depth_anything_v2_metric_indoor_large", "Depth Anything V2 Metric (Indoor, Large), depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf"),

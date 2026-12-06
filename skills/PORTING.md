@@ -75,7 +75,7 @@ cd /root/robodojo/skills
 bash tools/freeze.sh <task>_V1R --scripts <task>      # 整个库 + 只留你的脚本（含 _<task>* 辅助模块）-> versions/<task>_V1R/，带 MD5SUMS
 flock /root/robodojo/tasks.json.lock python3 tools/register.py <task> V1R --cwd /root/robodojo/skills/versions/<task>_V1R --current --note "<一句话做法>"
 ```
-- `register.py` 新建/更新条目 `<task>@skills`：policy `RdSkill`，gpuq owner 和端口段沿用该任务原条目的（owner = 任务名），结果在 `overlays/<task>/eval_result/RoboDojo`。任务原来的条目（网格专家轨道）不动。
+- `register.py` 新建/更新条目 `<task>@skills`：policy `Leap_OS_Preview`，gpuq owner 和端口段沿用该任务原条目的（owner = 任务名），结果在 `overlays/<task>/eval_result/RoboDojo`。任务原来的条目（网格专家轨道）不动。
 - 快照不覆盖：冻结后发现问题，修完用新名字（`<task>_V2R`，版本 V2R）。只有跑完全部官方 seed 的那个版本算数。
 - 这些是“任务快照”的分数。验证榜要求所有任务同一个系统：之后库负责人会切一个全局 `versions/V1R`（含所有脚本）统一重跑，那才是最终数字。
 

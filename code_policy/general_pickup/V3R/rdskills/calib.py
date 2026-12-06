@@ -12,10 +12,51 @@ import os
 
 import numpy as np
 
-ROBODOJO_ROOT = os.environ.get("ROBODOJO_ROOT", "/root/robodojo/RoboDojo")
-X5_URDF = os.environ.get("RDSK_X5_URDF", os.path.join(ROBODOJO_ROOT, "Assets/Robots/x5/X5A.urdf"))
-if not os.path.exists(X5_URDF):  # the shared framework copy, whatever ROBODOJO_ROOT points at
-    X5_URDF = "/root/robodojo/RoboDojo/Assets/Robots/x5/X5A.urdf"
+def _resolve_robodojo_root() -> str:
+    env = os.environ.get("ROBODOJO_ROOT")
+    if env:
+        return env
+    try:
+        import importlib.util
+        spec = importlib.util.find_spec("XPolicyLab")
+        if spec:
+            if spec.origin:
+                cand = os.path.dirname(os.path.dirname(os.path.abspath(spec.origin)))
+            elif spec.submodule_search_locations:
+                cand = os.path.dirname(os.path.abspath(next(iter(spec.submodule_search_locations))))
+            else:
+                cand = ""
+            if cand and os.path.isfile(os.path.join(cand, "Assets/Robots/x5/X5A.urdf")):
+                return cand
+    except Exception:
+        pass
+    cur = os.path.dirname(os.path.abspath(__file__))
+    for _ in range(6):
+        for sub in ("Assets/Robots/x5/X5A.urdf", "RoboDojo/Assets/Robots/x5/X5A.urdf"):
+            if os.path.isfile(os.path.join(cur, sub)):
+                return cur if sub.startswith("Assets") else os.path.join(cur, "RoboDojo")
+        cur = os.path.dirname(cur)
+    return "."
+
+
+def _resolve_x5_urdf(root: str) -> str:
+    explicit = os.environ.get("RDSK_X5_URDF")
+    if explicit:
+        return explicit
+    candidates = [os.path.join(root, "Assets/Robots/x5/X5A.urdf")]
+    shared = os.environ.get("RDSK_ROBODOJO_SHARED")
+    if shared:
+        candidates.append(os.path.join(shared, "Assets/Robots/x5/X5A.urdf"))
+    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "X5A.urdf"))
+    candidates.append(os.path.join("Assets", "Robots", "x5", "X5A.urdf"))
+    for cand in candidates:
+        if os.path.exists(cand):
+            return cand
+    return candidates[0]
+
+
+ROBODOJO_ROOT = _resolve_robodojo_root()
+X5_URDF = _resolve_x5_urdf(ROBODOJO_ROOT)
 
 # table (a calibrated surface)
 TABLE_Z = 0.765

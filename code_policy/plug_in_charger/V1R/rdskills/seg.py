@@ -16,7 +16,8 @@ import torch
 
 from . import calib
 
-SAM3 = os.environ.get("RDSK_SAM3", "/root/robodojo/shared/weights/sam3")
+_PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SAM3 = os.environ.get("RDSK_SAM3", os.path.join(_PKG_ROOT, "weights", "sam3"))
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
 

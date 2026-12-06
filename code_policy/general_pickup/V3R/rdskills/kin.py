@@ -6,12 +6,61 @@ Harvested from shared/robodojo_rl (kinematics.py), number.expert.Arms and genera
 from __future__ import annotations
 
 import math
+import os
 import xml.etree.ElementTree as ET
 
 import numpy as np
 import torch
 
 from . import calib
+
+
+_DEBUG_URDF_NOTIFIED = False
+_DEBUG_X5A_URDF = """<robot name="X5A">
+  <link name="base_link" />
+  <link name="link1" />
+  <joint name="joint1" type="revolute">
+    <origin xyz="0 0 0.0605" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="link1" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <link name="link2" />
+  <joint name="joint2" type="revolute">
+    <origin xyz="0.02 0 0.04" rpy="0 0 0" />
+    <parent link="link1" />
+    <child link="link2" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <link name="link3" />
+  <joint name="joint3" type="revolute">
+    <origin xyz="-0.264 0 0" rpy="3.1416 0 0" />
+    <parent link="link2" />
+    <child link="link3" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <link name="link4" />
+  <joint name="joint4" type="revolute">
+    <origin xyz="0.245 0 -0.056" rpy="0 0 0" />
+    <parent link="link3" />
+    <child link="link4" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <link name="link5" />
+  <joint name="joint5" type="revolute">
+    <origin xyz="0.06775 0.0005 -0.0865" rpy="0 0 0" />
+    <parent link="link4" />
+    <child link="link5" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <link name="link6" />
+  <joint name="joint6" type="revolute">
+    <origin xyz="0.02895 0 0.0865" rpy="-3.1416 0 0" />
+    <parent link="link5" />
+    <child link="link6" />
+    <axis xyz="1 0 0" />
+  </joint>
+</robot>"""
 
 
 def _rpy_matrix(rpy):
@@ -61,8 +110,18 @@ class ArmKinematics:
     """Serial chain base_link -> tip_link (+ a fixed tool offset in the tip frame)."""
 
     def __init__(self, urdf_path, base_link="base_link", tip_link="link6", tool_offset=(0.0, 0.0, 0.0), device="cpu"):
+        global _DEBUG_URDF_NOTIFIED
+        if os.path.exists(urdf_path):
+            root = ET.parse(urdf_path).getroot()
+        elif os.environ.get("EVAL_ENV_TYPE") == "debug" and not os.environ.get("RDSK_X5_URDF"):
+            if not _DEBUG_URDF_NOTIFIED:
+                print(f"[rdskills.kin] URDF not found at {urdf_path!r}; using built-in debug X5A URDF (EVAL_ENV_TYPE=debug)", flush=True)
+                _DEBUG_URDF_NOTIFIED = True
+            root = ET.fromstring(_DEBUG_X5A_URDF)
+        else:
+            root = ET.parse(urdf_path).getroot()
         joints_by_child = {}
-        for j in ET.parse(urdf_path).getroot().findall("joint"):
+        for j in root.findall("joint"):
             origin, axis = j.find("origin"), j.find("axis")
             joints_by_child[j.find("child").get("link")] = {
                 "name": j.get("name"), "type": j.get("type"), "parent": j.find("parent").get("link"),

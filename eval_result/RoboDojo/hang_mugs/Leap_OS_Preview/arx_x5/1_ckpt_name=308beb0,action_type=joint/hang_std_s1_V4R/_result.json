@@ -1,7 +1,7 @@
 {
-  "success_rate": 0.88,
+  "success_rate": 0.84,
   "eval_time": 25,
-  "score": 91.80000000000001,
+  "score": 89.4,
   "details": {
     "0": {
       "layout_id": 0,
@@ -70,8 +70,8 @@
     },
     "13": {
       "layout_id": 13,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.4
     },
     "14": {
       "layout_id": 14,

@@ -5,8 +5,8 @@
   "details": {
     "0": {
       "layout_id": 0,
-      "success": false,
-      "score": 0.2
+      "success": true,
+      "score": 1.0
     },
     "1": {
       "layout_id": 1,
@@ -30,8 +30,8 @@
     },
     "5": {
       "layout_id": 5,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.2
     },
     "6": {
       "layout_id": 6,

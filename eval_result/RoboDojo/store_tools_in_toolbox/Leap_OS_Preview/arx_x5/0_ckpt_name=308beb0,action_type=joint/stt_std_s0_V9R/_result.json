@@ -1,7 +1,7 @@
 {
-  "success_rate": 0.38,
+  "success_rate": 0.26,
   "eval_time": 50,
-  "score": 77.5,
+  "score": 73.0,
   "details": {
     "0": {
       "layout_id": 0,
@@ -11,22 +11,22 @@
     "1": {
       "layout_id": 1,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "2": {
       "layout_id": 2,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.75
     },
     "3": {
       "layout_id": 3,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.5
     },
     "4": {
       "layout_id": 4,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.5
     },
     "5": {
       "layout_id": 5,
@@ -35,8 +35,8 @@
     },
     "6": {
       "layout_id": 6,
-      "success": false,
-      "score": 0.5
+      "success": true,
+      "score": 1.0
     },
     "7": {
       "layout_id": 7,
@@ -51,62 +51,62 @@
     "9": {
       "layout_id": 9,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "10": {
       "layout_id": 10,
-      "success": false,
-      "score": 0.75
+      "success": true,
+      "score": 1.0
     },
     "11": {
       "layout_id": 11,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "12": {
       "layout_id": 12,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.75
     },
     "13": {
       "layout_id": 13,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "14": {
       "layout_id": 14,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "15": {
       "layout_id": 15,
       "success": false,
-      "score": 0.0
+      "score": 0.75
     },
     "16": {
       "layout_id": 16,
-      "success": false,
-      "score": 0.5
+      "success": true,
+      "score": 1.0
     },
     "17": {
       "layout_id": 17,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "18": {
       "layout_id": 18,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "19": {
       "layout_id": 19,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "20": {
       "layout_id": 20,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "21": {
       "layout_id": 21,
@@ -121,17 +121,17 @@
     "23": {
       "layout_id": 23,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "24": {
       "layout_id": 24,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.75
     },
     "25": {
       "layout_id": 25,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "26": {
       "layout_id": 26,
@@ -141,27 +141,27 @@
     "27": {
       "layout_id": 27,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     },
     "28": {
       "layout_id": 28,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "29": {
       "layout_id": 29,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "30": {
       "layout_id": 30,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.75
     },
     "31": {
       "layout_id": 31,
       "success": false,
-      "score": 0.75
+      "score": 0.0
     },
     "32": {
       "layout_id": 32,
@@ -175,8 +175,8 @@
     },
     "34": {
       "layout_id": 34,
-      "success": false,
-      "score": 0.75
+      "success": true,
+      "score": 1.0
     },
     "35": {
       "layout_id": 35,
@@ -196,47 +196,47 @@
     "38": {
       "layout_id": 38,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "39": {
       "layout_id": 39,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.75
     },
     "40": {
       "layout_id": 40,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.75
     },
     "41": {
       "layout_id": 41,
-      "success": false,
-      "score": 0.75
+      "success": true,
+      "score": 1.0
     },
     "42": {
       "layout_id": 42,
-      "success": true,
-      "score": 1.0
-    },
-    "43": {
-      "layout_id": 43,
-      "success": true,
-      "score": 1.0
-    },
-    "44": {
-      "layout_id": 44,
-      "success": true,
-      "score": 1.0
-    },
-    "45": {
-      "layout_id": 45,
       "success": false,
       "score": 0.75
     },
-    "46": {
-      "layout_id": 46,
+    "43": {
+      "layout_id": 43,
+      "success": false,
+      "score": 0.75
+    },
+    "44": {
+      "layout_id": 44,
+      "success": false,
+      "score": 0.75
+    },
+    "45": {
+      "layout_id": 45,
       "success": true,
       "score": 1.0
+    },
+    "46": {
+      "layout_id": 46,
+      "success": false,
+      "score": 0.75
     },
     "47": {
       "layout_id": 47,
@@ -246,12 +246,12 @@
     "48": {
       "layout_id": 48,
       "success": false,
-      "score": 0.5
+      "score": 0.75
     },
     "49": {
       "layout_id": 49,
       "success": false,
-      "score": 0.75
+      "score": 0.5
     }
   }
 }

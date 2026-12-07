@@ -1,7 +1,7 @@
 {
   "success_rate": 0.84,
   "eval_time": 50,
-  "score": 91.60000000000001,
+  "score": 92.0,
   "details": {
     "0": {
       "layout_id": 0,
@@ -76,7 +76,7 @@
     "14": {
       "layout_id": 14,
       "success": false,
-      "score": 0.1
+      "score": 0.6
     },
     "15": {
       "layout_id": 15,
@@ -91,7 +91,7 @@
     "17": {
       "layout_id": 17,
       "success": false,
-      "score": 0.6
+      "score": 0.3
     },
     "18": {
       "layout_id": 18,
@@ -120,8 +120,8 @@
     },
     "23": {
       "layout_id": 23,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.6
     },
     "24": {
       "layout_id": 24,
@@ -151,7 +151,7 @@
     "29": {
       "layout_id": 29,
       "success": false,
-      "score": 0.1
+      "score": 0.6
     },
     "30": {
       "layout_id": 30,
@@ -176,7 +176,7 @@
     "34": {
       "layout_id": 34,
       "success": false,
-      "score": 0.6
+      "score": 0.1
     },
     "35": {
       "layout_id": 35,
@@ -185,8 +185,8 @@
     },
     "36": {
       "layout_id": 36,
-      "success": true,
-      "score": 1.0
+      "success": false,
+      "score": 0.6
     },
     "37": {
       "layout_id": 37,
@@ -210,8 +210,8 @@
     },
     "41": {
       "layout_id": 41,
-      "success": false,
-      "score": 0.6
+      "success": true,
+      "score": 1.0
     },
     "42": {
       "layout_id": 42,
@@ -220,8 +220,8 @@
     },
     "43": {
       "layout_id": 43,
-      "success": false,
-      "score": 0.6
+      "success": true,
+      "score": 1.0
     },
     "44": {
       "layout_id": 44,

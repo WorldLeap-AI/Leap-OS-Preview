@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leap OS Preview — 面向通用操作的自进化 Robot-Use Agent</title>
+<meta name="description" content="Leap OS Preview：自进化 Robot-Use Agent (RUA) 在离线阶段自主编写、验证并组合可执行操作技能，实现高速低成本执行。在 RoboDojo-Sim 四大套件全部 34 项双臂任务上取得 90.79 平均分（完全成功率 86.4%）。">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link rel="stylesheet" href="./css2">
+<style>
+:root{
+  --paper:#f5f4ef; --surface:#fbfaf7; --panel:#ecebe2; --ink:#172f29; --sub:#4a5d53; --muted:#66776d; --line:#d6dbd0;
+  --accent:#2b6550; --accent-soft:#e3ece1; --bar-ext:#98a59c; --down:#c2622d;
+  --s1:#2b6550; --s2:#c2622d;
+  --display:"Baskervville","Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
+  --body:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --mono:"IBM Plex Mono","PingFang SC",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#111a17; --surface:#16211d; --panel:#192621; --ink:#e2ebe3; --sub:#a9bab0; --muted:#879a8f; --line:#2c3d36;
+  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e;
+  --s1:#43a878; --s2:#d9702e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#111a17; --surface:#16211d; --panel:#192621; --ink:#e2ebe3; --sub:#a9bab0; --muted:#879a8f; --line:#2c3d36;
+  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e;
+  --s1:#43a878; --s2:#d9702e; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{max-width:1000px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+a{color:inherit;text-underline-offset:4px}
+a:hover{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1,h2,h3,h4{text-wrap:balance}
+p{margin:0}
+img,video,svg{max-width:100%}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-block:13px}
+.brand{display:flex;align-items:center;gap:9px;font:500 15px var(--mono);letter-spacing:-.01em;text-decoration:none}
+.brand i{flex:none;width:16px;height:16px;border-radius:3px;background:conic-gradient(from 90deg,var(--accent) 25%,var(--bar-ext) 0 50%,var(--accent) 0 75%,var(--accent-soft) 0)}
+.secnav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.secnav a{font:400 13px var(--body);color:var(--sub);text-decoration:none;padding-block:2px}
+.secnav a:hover{color:var(--accent)}
+.secnav a.langsw{font:500 12px var(--mono);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft);border-radius:999px;padding:3px 11px;margin-left:4px}
+.secnav a.langsw:hover{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr);gap:52px;align-items:center;padding-block:48px 40px}
+h1{font:600 clamp(32px,4.2vw,50px)/1.22 var(--display);letter-spacing:-.02em;margin:0 0 22px}
+h1 em{font-style:italic;font-weight:400;color:var(--accent)}
+.lede{font-size:17px;line-height:1.75;color:var(--sub);max-width:none}
+.lede b{color:var(--ink);font-weight:600}
+.lede + .lede{margin-top:14px}
+.monitor{margin:0;background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:12px}
+.monitor video{display:block;width:100%;aspect-ratio:640/720;background:#0d1512;border-radius:8px;object-fit:contain}
+figcaption{font-size:13px;color:var(--muted);padding-top:10px;line-height:1.6}
+
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);padding-block:24px;margin:0;list-style:none;padding-inline:0}
+.metrics li{padding-inline:22px;border-left:1px solid var(--line);min-width:0}
+.metrics li:first-child{border-left:0;padding-left:0}
+.metrics b{display:block;font:500 40px/1.1 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.metrics span{display:block;font-size:13.5px;color:var(--sub);line-height:1.5;margin-top:6px}
+
+/* sections */
+.sec{padding-block:76px 68px;border-bottom:1px solid var(--line)}
+.sec:last-of-type{border-bottom:0}
+.kicker{display:block;font:500 12.5px var(--mono);letter-spacing:.08em;color:var(--accent)}
+.sec h2{font:600 clamp(26px,3.2vw,38px)/1.24 var(--display);letter-spacing:-.015em;margin:10px 0 0;max-width:none}
+.prose{width:100%;max-width:none;display:grid;gap:16px;margin-top:22px;font-size:16.5px;line-height:1.8;color:var(--sub)}
+.prose b{color:var(--ink);font-weight:600}
+h3{font:600 22px/1.3 var(--display);margin:0;letter-spacing:-.01em}
+figure{margin:0}
+.fig{margin-top:40px}
+.fig-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:16px}
+.fig-h small{font:12px var(--mono);letter-spacing:.04em;color:var(--muted);text-wrap:balance}
+.fig figcaption{width:100%;max-width:none}
+
+/* diagrams */
+svg.dg{display:block;width:100%;height:auto;overflow:visible}
+.dg{font-family:var(--body)}
+.dg text{fill:var(--ink)}
+.dg .c{text-anchor:middle}
+.dg .e{text-anchor:end}
+.dg .k{font:500 11px var(--mono);letter-spacing:.05em;fill:var(--muted)}
+.dg .ka{fill:var(--accent)}
+.dg .h{font:600 20px var(--display)}
+.dg .t{font:600 14.5px var(--body)}
+.dg .t2{font:600 13.5px var(--body)}
+.dg .s{font:12.5px var(--body);fill:var(--sub)}
+.dg .s2{font:11.5px var(--body);fill:var(--sub)}
+.dg .n{font:500 12.5px var(--mono);fill:var(--paper)}
+.dg .box{fill:var(--paper);stroke:var(--line);stroke-width:1.25}
+.dg .box.acc{stroke:var(--accent);stroke-width:1.5}
+.dg .box.warn{stroke:var(--down);stroke-width:1.5}
+.dg .chip{fill:var(--panel);stroke:var(--line);stroke-width:1}
+.dg .chip.acc{fill:var(--accent-soft);stroke:var(--accent)}
+.dg .tag{fill:var(--paper);stroke:var(--line);stroke-width:1}
+.dg .tag.warn{stroke:var(--down)}
+.dg .zone{fill:var(--panel);stroke:var(--line);stroke-width:1.25}
+.dg .zone.off{fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:7 5}
+.dg .zone.run{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.dg .ln{stroke:var(--sub);stroke-width:1.5;fill:none}
+.dg .ln.acc{stroke:var(--accent);stroke-width:2}
+.dg .ln.warn{stroke:var(--down);stroke-width:3}
+.dg .ln.hair{stroke:var(--muted);stroke-width:1}
+.dg .ax{stroke:var(--line);stroke-width:1;fill:none}
+.dg .mk{fill:var(--sub)}
+.dg .mk.acc{fill:var(--accent)}
+.dg .dot{fill:var(--accent)}
+.dg .badge{fill:var(--accent)}
+.dg .ring{fill:none;stroke:var(--accent);stroke-width:2}
+.dg .hub{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.dg .hatch{stroke:var(--down);stroke-width:1.5;opacity:.7}
+.dg .lock{fill:none;stroke:var(--ink);stroke-width:1.4}
+.dg .layer-up{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.dg .layer-lo{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.dg .iface{fill:var(--ink)}
+.dg .iface-t{font:500 12px var(--mono);letter-spacing:.08em;fill:var(--paper)}
+.dg .wash{fill:var(--s1);opacity:.1}
+.dg .l1{stroke:var(--s1);stroke-width:2.5;fill:none;stroke-linecap:round}
+.dg .l2{stroke:var(--s2);stroke-width:2.5;fill:none;stroke-linecap:round}
+.dg .think{fill:var(--s2);fill-opacity:.16;stroke:var(--s2);stroke-width:1}
+.dg .act{fill:var(--s2)}
+.dg .key{fill:var(--paper);stroke:var(--s1);stroke-width:1.5}
+.dg .reach{fill:var(--accent-soft)}
+.dg .ok{fill:var(--s1)}
+.dg .ok-t{stroke:var(--paper);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dg .no{stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.dg .ghost{stroke:var(--muted);stroke-width:1.5;fill:none;opacity:.55}
+.dg .barA{fill:var(--s1)}
+.dg .barB{fill:var(--bar-ext)}
+.dg .surf{fill:var(--paper)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
+@media (max-width:820px){svg.dg.wide{display:none}svg.dg.narrow{display:block}}
+@media (max-width:600px){svg.dg.wide-l{display:none}svg.dg.narrow-l{display:block}}
+
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.paths svg{max-width:520px;margin-inline:auto}
+.econ svg{max-width:740px;margin-inline:auto}
+/* autonomous agent loop */
+.dg .zone.auto{fill:var(--accent-soft);fill-opacity:.45;stroke:var(--accent);stroke-width:1.75;stroke-dasharray:9 6}
+.dg .tag.acc{stroke:var(--accent);stroke-width:1.25}
+.dg .noh{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round}
+.dg .ln.bus{stroke:var(--accent);stroke-width:1.25;stroke-dasharray:3 4}
+.dg .ln.pass{stroke:var(--accent);stroke-width:2.5}
+.dg .ln.fail{stroke:var(--down);stroke-width:1.75;stroke-dasharray:6 5}
+.dg .mk.warn{fill:var(--down)}
+.dg .pill{fill:var(--paper);stroke-width:1.5}
+.dg .pill.pass{stroke:var(--accent)}
+.dg .pill.fail{stroke:var(--down)}
+.dg .ps{font:600 11px var(--mono);letter-spacing:.04em;fill:var(--accent)}
+.dg .fl{font:600 11px var(--mono);letter-spacing:.04em;fill:var(--down)}
+.dg .kw{fill:var(--down)}
+.dg .xw{stroke:var(--down);stroke-width:2;stroke-linecap:round}
+.dg .lib{fill:var(--accent)}
+.dg .lib-t{font:600 12.5px var(--body);fill:var(--paper)}
+
+/* contributions */
+.contrib-box{margin-top:48px;padding:26px 26px 28px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));border-left:4px solid var(--accent);background:var(--accent-soft)}
+.contrib-head{margin-bottom:18px}
+.contrib-head .kicker{margin-bottom:4px}
+.contrib-head h3{font:600 clamp(21px,2.3vw,26px)/1.28 var(--display);letter-spacing:-.01em;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px 20px;display:grid;gap:8px;align-content:start;min-width:0}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+.card .ix{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:var(--accent);color:var(--paper);font:600 11.5px/1 var(--mono);font-variant-numeric:tabular-nums;flex:none}
+.card .cbadge{font:500 11px/1.3 var(--mono);letter-spacing:.03em;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.card h4{margin:0;font:600 16px/1.4 var(--body);color:var(--ink)}
+.card p{font-size:14.5px;line-height:1.68;color:var(--sub)}
+.card p b{color:var(--ink);font-weight:600}
+
+/* video pairs */
+.case{margin-top:52px;display:grid;gap:18px}
+.case .prose{margin-top:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pair figure{min-width:0}
+.pair video{display:block;width:100%;aspect-ratio:4/3;background:#0d1512;border-radius:8px;object-fit:contain}
+.vhead{display:flex;justify-content:space-between;gap:8px;font:500 13px var(--mono);padding-bottom:8px}
+.vhead .sc{color:var(--muted);white-space:nowrap}
+.vhead .sc.win{color:var(--accent)}
+.pairbar{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.pairbar span{flex:1 1 360px;min-width:0}
+.vbtn,.ctl button{font:500 12.5px var(--body);background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.vbtn:hover,.ctl button:hover{border-color:var(--accent);color:var(--accent)}
+
+/* lab probes */
+.probes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px}
+.probe{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-width:0}
+.probe .art{background:var(--panel);padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.probe .art svg{max-width:340px;margin-inline:auto}
+.probe .txt{padding:18px 20px 22px;display:grid;gap:8px;align-content:start}
+.probe h3{font:600 16px/1.4 var(--body)}
+.probe p{font-size:14.5px;line-height:1.68;color:var(--sub)}
+
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:24px;margin:44px 0 0;list-style:none;padding-inline:0}
+.strip li{padding-inline:22px;border-left:1px solid var(--line);min-width:0}
+.strip li:first-child{border-left:0;padding-left:0}
+.strip b{display:block;font:500 36px/1.1 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.strip span{display:block;font-size:13.5px;color:var(--sub);line-height:1.5;margin-top:6px}
+
+.note{margin-top:40px;width:100%;max-width:none;border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--panel);border-radius:0 12px 12px 0;padding:26px 30px 28px;display:grid;gap:14px}
+.note h3{font:600 16px var(--body)}
+.note p{font-size:15.5px;line-height:1.78;color:var(--sub)}
+.note p b{color:var(--ink);font-weight:600}
+.note-k{font:500 12px var(--mono);letter-spacing:.06em;color:var(--accent)}
+.insight h3{font:600 clamp(21px,2.4vw,26px)/1.3 var(--display);letter-spacing:-.01em}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch;margin-block:4px 2px}
+.vs-c{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px 18px;display:grid;gap:6px;align-content:start;min-width:0}
+.vs-c.rl{border-top:3px solid var(--down)}
+.vs-c.code{border-top:3px solid var(--accent)}
+.vs-l{font:500 11.5px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.vs-c b{font:500 38px/1.1 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.vs-c.rl b{color:var(--down)}
+.vs-c.code b{color:var(--accent)}
+.vs-c p{font-size:14.5px;line-height:1.62;color:var(--sub)}
+.vs-c strong{color:var(--ink);font-weight:600}
+.vs-x{align-self:center;font:italic 400 22px var(--display);color:var(--muted)}
+.skills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.skills li{font:500 12.5px/1.4 var(--body);color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent);border-radius:999px;padding:4px 12px}
+.roadmap{border:1px solid var(--accent);border-left-width:4px;background:var(--accent-soft);display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.roadmap .badge-m{flex:none;font:500 12px var(--mono);letter-spacing:.06em;color:var(--paper);background:var(--accent);border-radius:999px;padding:5px 12px}
+.roadmap p{flex:1 1 420px;min-width:0;font-size:15.5px;line-height:1.72;color:var(--sub)}
+
+/* sim-to-real case study */
+.s2r-stack{display:grid;gap:22px;min-width:0}
+.s2r-stack figure{min-width:0}
+.s2r-stack .vhead{flex-wrap:wrap}
+.s2r-stack video{display:block;width:100%;aspect-ratio:1440/270;background:#0d1512;border-radius:8px;object-fit:contain}
+.s2r-stack.feature{gap:14px}
+.s2r-stack.feature figure.s2r-main video{aspect-ratio:16/9;border-radius:8px}
+.s2r-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.slot{border:1.5px dashed var(--line);border-radius:12px;background:var(--surface);overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-width:0}
+.slot.live{border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-top:3px solid var(--accent)}
+.slot-vid{display:block;width:100%;aspect-ratio:16/9;background:#0d1512;object-fit:contain;border-bottom:1px solid var(--line)}
+.slot-media{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;padding:0 16px;border-bottom:1.5px dashed var(--line);background:repeating-linear-gradient(135deg,transparent 0 11px,color-mix(in srgb,var(--line) 55%,transparent) 11px 12px),var(--panel);font:500 12px var(--mono);letter-spacing:.05em;color:var(--muted);text-align:center}
+.slot-txt{padding:16px 20px 20px;display:grid;gap:6px;align-content:start}
+.slot-k{font:500 11.5px var(--mono);letter-spacing:.04em;color:var(--accent)}
+.slot h4{margin:0;font:600 16px/1.4 var(--body);color:var(--ink)}
+.slot p{font-size:14.5px;line-height:1.68;color:var(--sub)}
+
+/* bar charts */
+.hb{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.hrow{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr) 6.6em;gap:18px;align-items:center}
+.hrow .lab{font-size:14.5px;line-height:1.35;min-width:0}
+.hrow .lab small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.track{position:relative;height:24px;border-left:1px solid var(--line)}
+.fill{position:absolute;left:0;top:3px;bottom:3px;background:var(--s1);border-radius:0 4px 4px 0;cursor:default}
+.fill.ext{background:var(--bar-ext)}
+.fill.e1{background:color-mix(in srgb,var(--s1) 45%,var(--paper))}.fill.e2{background:color-mix(in srgb,var(--s1) 62%,var(--paper))}.fill.e3{background:color-mix(in srgb,var(--s1) 80%,var(--paper))}
+.ref{position:absolute;top:-7px;bottom:-7px;width:0;border-left:2px solid var(--down);pointer-events:none;z-index:1}
+.hrow .val{font:500 14.5px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.hrow .val small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.refrow .track{border:0;height:18px}
+.refrow .reflab{position:absolute;right:calc(100% - 89.80%);bottom:2px;font:11.5px var(--mono);color:var(--muted);white-space:nowrap;padding-right:8px}
+.axisrow .track{border:0;height:16px}
+.axisrow .ticks{position:absolute;inset:0;font:11px var(--mono);color:var(--muted)}
+.axisrow .ticks span{position:absolute;top:0;transform:translateX(-50%)}
+.axisrow .ticks span:first-child{transform:none}
+.axisrow .ticks span:last-child{transform:translateX(-100%)}
+.charts{display:grid;gap:56px;margin-top:40px}
+.hb.cat .hrow{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5em}
+.belief{display:grid;gap:0;margin-top:-16px}
+.belief .prose{margin-top:0}
+
+/* explorer */
+.ctl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:center;margin-top:18px}
+.ctl [role=group]{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl .lbl{font:11.5px var(--mono);letter-spacing:.04em;color:var(--muted);margin-right:4px}
+.ctl button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.board{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;border-top:1px solid var(--ink)}
+.board li{display:grid;grid-template-columns:2em minmax(0,1fr) minmax(56px,104px) 4.6em;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
+.board .rk{font:12px var(--mono);color:var(--muted)}
+.board .nm{font-size:15px;font-weight:500;line-height:1.35;min-width:0}
+.board .nm small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
+.rpill{display:inline-block;font:500 10.5px/1.5 var(--body);color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.mini{position:relative;height:8px;background:var(--panel);border-radius:4px}
+.mini i{position:absolute;left:0;top:0;bottom:0;background:var(--s1);border-radius:0 4px 4px 0}
+.board .sc{text-align:right;font:500 14px var(--mono);font-variant-numeric:tabular-nums}
+.board .sc small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.boardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;font-size:13.5px;color:var(--muted)}
+
+/* offline + sim2real */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px 20px;min-width:0;display:grid;gap:12px;align-content:start}
+.panel h3{font:600 15.5px var(--body)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.limits{margin-top:52px;display:grid;gap:16px}
+.limits ol{width:100%;margin:0;padding:0;list-style:none;display:grid;gap:0;max-width:none;counter-reset:lim}
+.limits li{display:grid;grid-template-columns:2.2em minmax(0,1fr);padding-block:16px;border-top:1px solid var(--line);color:var(--sub);font-size:15.5px;line-height:1.78}
+.limits li{counter-increment:lim}
+.limits li::before{content:counter(lim);font:400 22px/1.2 var(--display);font-variant-numeric:lining-nums;color:var(--accent)}
+.limits li b{color:var(--ink);font-weight:600}
+
+footer{padding-block:40px 64px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line)}
+footer p + p{margin-top:8px}
+
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);font:12.5px/1.45 var(--mono);padding:6px 9px;border-radius:4px;max-width:280px}
+
+@media (max-width:960px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:36px}
+  .probes{grid-template-columns:1fr}
+  .probe{grid-template-columns:minmax(0,300px) minmax(0,1fr);grid-template-rows:none}
+  .probe .art{border-bottom:0;border-right:1px solid var(--line);display:flex;align-items:center}
+}
+@media (max-width:820px){
+  .board{grid-template-columns:1fr}
+  .paths{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr;gap:28px;padding-block:40px 32px}
+  .monitor{max-width:440px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}
+  .metrics li:nth-child(3){border-left:0;padding-left:0}
+}
+@media (max-width:640px){
+  header{position:static}
+  html{scroll-padding-top:12px}
+  .sec{padding-block:56px 52px}
+  .cards,.pair,.s2r-slots{grid-template-columns:1fr}
+  .strip{grid-template-columns:1fr;row-gap:18px}
+  .strip li{border-left:0;padding-left:0}
+  .probe{grid-template-columns:1fr}
+  .probe .art{border-right:0;border-bottom:1px solid var(--line)}
+  .hrow{grid-template-columns:minmax(0,1fr) 6em;gap:6px 12px}
+  .hb.cat .hrow{grid-template-columns:minmax(0,1fr) 6em}
+  .hrow .track{grid-column:1 / -1;grid-row:2}
+  .refrow .lab,.axisrow .lab,.refrow .val,.axisrow .val{display:none}
+  .refrow .track,.axisrow .track{grid-row:auto}
+  .metrics b{font-size:32px}
+  .lede{font-size:16px}
+  .prose{font-size:15.5px}
+  .board li{grid-template-columns:1.8em minmax(0,1fr) 4.4em}
+  .board .mini{grid-column:2 / 3;grid-row:2}
+  .vs{grid-template-columns:minmax(0,1fr)}
+  .vs-x{justify-self:center}
+  .note{padding:22px 20px 24px}
+  .contrib-box{padding:22px 18px 24px}
+}
+</style>
+</head>
+<body>
+
+<svg class="dg defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+    <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk acc"/></marker>
+    <marker id="ahW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk warn"/></marker>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hatch"/></pattern>
+  </defs>
+</svg>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#introduction"><i aria-hidden="true"></i>Leap OS Preview</a>
+    <nav class="secnav" aria-label="章节导航">
+      <a href="#introduction">概览</a>
+      <a href="#workflow">双闭环</a>
+      <a href="#lab">仿真实验</a>
+      <a href="#results">基准结果</a>
+      <a href="#offline">实时与成本</a>
+      <a href="#sim2real">真机迁移</a>
+      <a href="#limits">开放前沿</a>
+      <a class="langsw" href="./" lang="en" title="Switch to English">EN</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="hero" id="introduction" aria-labelledby="title">
+  <div>
+    <h1 id="title"><em>Leap OS Preview</em>：面向通用操作的自进化 Robot&#8209;Use Agent。</h1>
+    <p class="lede">Leap OS Preview 是一套面向通用机械臂操作的<b>自进化 Robot-Use Agent（RUA）</b>系统。我们无需在每个控制周期调用重型大模型，而是由自主编程智能体在离线阶段持续演进感知与控制代码——自动诊断失败轨迹、设计仿真实验，并将验证后的能力整理为可复用技能库，在机器人端实现<b>高速、低成本</b>的实时执行。</p>
+    <p class="lede">在 RoboDojo-Sim 四大核心套件（Generalization、Precision、Long-Horizon、Memory，共 34 项双臂任务 / 46 组配置）评测中，仅以 RGB 相机作为视觉输入并配合关节状态与标定运动学，Leap OS Preview 取得 <b>90.79</b> 的平均分与 <b>86.4%</b> 的套件均完全成功率，数值高于 RoboDojo-Sim 公开榜单上所有已发布方案。</p>
+  </div>
+  <figure class="monitor">
+    <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 演示：上方为顶视相机，下方为左右腕部相机"></video>
+    <figcaption><b>Put Bottles into Dustbin（双臂收瓶入桶）。</b>上方为顶视相机，下方为左右腕部相机。由于只有左臂能触及垃圾桶，右臂会先扶起倒地的瓶子，再于空中完成双臂交接。</figcaption>
+  </figure>
+</section>
+
+<ul class="metrics" aria-label="核心指标">
+  <li><b class="num">90.79</b><span>RoboDojo-Sim 34 项任务平均分（4 大套件 · 46 组配置）</span></li>
+  <li><b class="num">86.4%</b><span>四大任务套件平均完全成功率</span></li>
+  <li><b class="num">94.0</b><span>8 项高精度（Precision）任务平均分（RGB 视觉）</span></li>
+  <li><b class="num">0</b><span>自主演进闭环中的人工代码修改</span></li>
+</ul>
+
+<!-- 01 INTRODUCTION -->
+<section class="sec" id="intro" aria-labelledby="intro-h">
+  <span class="kicker">01 · 引言</span>
+  <h2 id="intro-h">智能体具身策略的两条技术路线</h2>
+  <div class="prose">
+    <p>我们将离线程序演进与运行期实时控制解耦。围绕基础模型智能体构建机器人策略，常见路线一是让<b>在线智能体（Online Agent）</b>驻留在控制环内，二是由离线的<b>自进化 Robot-Use Agent</b> 将推理转化为可复用的可执行技能。</p>
+    <p>在环在线智能体在执行全程保持激活：读取实时相机画面，调用视觉-语言-动作模型（VLA）、世界动作模型（WAM）或解析逆运动学（IK）后端，或直接输出动作。其代价是高推理延迟、随每次任务累积的 API 成本，且难以在不离线重训的情况下提升底层视觉运动表现。</p>
+    <p>通过将重度推理、实验探索与代码演进前移至离线阶段，Leap OS Preview 将开放世界视觉与几何控制封装为可执行技能，在机器人端实现<b>高速、低成本的实时控制</b>。程序化控制向来具备高精度与高节拍，过去之所以局限在固定工位，是因为开放场景感知、单任务开发成本与长尾故障调试难以人工扩展。视觉基础模型与自主编程智能体直接针对这三大瓶颈，让物理操作成为可检查、可复用的软件系统。</p>
+  </div>
+
+  <figure class="fig">
+    <div class="paths">
+      <svg class="dg" viewBox="0 0 480 600" role="img" aria-labelledby="d1a-t d1a-d">
+        <title id="d1a-t">路线 A：运行时在线智能体在环</title>
+        <desc id="d1a-d">实时相机输入在线智能体，每次决策都需调用模型，带来高延迟与持续 API 成本，并受限于冻结的底层视觉运动策略。</desc>
+        <text class="k" x="20" y="26">路线 A</text>
+        <text class="h" x="20" y="58">在线智能体在环</text>
+        <rect class="zone" x="20" y="80" width="440" height="500" rx="12"/>
+        <text class="k" x="40" y="106">运行期 · 每次决策调用大模型</text>
+
+        <rect class="box" x="140" y="124" width="200" height="40" rx="20"/>
+        <text class="t c" x="240" y="149">实时相机输入</text>
+        <line class="ln" x1="240" y1="164" x2="240" y2="199" marker-end="url(#ah)"/>
+
+        <rect class="box warn" x="60" y="202" width="360" height="100" rx="10"/>
+        <text class="t c" x="240" y="232">在线 Agent / VLM</text>
+        <text class="s c" x="240" y="253">每步决策触发推理</text>
+        <rect class="tag warn" x="108" y="267" width="118" height="24" rx="12"/>
+        <text class="s2 c" x="167" y="283">高推理延迟</text>
+        <rect class="tag warn" x="238" y="267" width="134" height="24" rx="12"/>
+        <text class="s2 c" x="305" y="283">持续 API 成本</text>
+        <line class="ln" x1="240" y1="302" x2="240" y2="337" marker-end="url(#ah)"/>
+
+        <rect class="box" x="60" y="340" width="360" height="138" rx="10"/>
+        <text class="t c" x="240" y="370">冻结的视觉运动策略</text>
+        <text class="s c" x="240" y="391">IK · VLA · WAM</text>
+        <rect class="tag" x="140" y="405" width="200" height="24" rx="12"/>
+        <rect class="lock" x="164" y="414" width="11" height="9" rx="1.5"/>
+        <path class="lock" d="M166.5 414 v-2.5 a3 3 0 0 1 6 0 v2.5"/>
+        <text class="s2" x="184" y="421">运行时权重锁定</text>
+        <rect class="tag warn" x="96" y="439" width="288" height="24" rx="12"/>
+        <line class="xw" x1="118" y1="446" x2="132" y2="446"/>
+        <line class="xw" x1="125" y1="457" x2="125" y2="450"/>
+        <text class="s2" x="142" y="455">性能受限于冻结策略上限</text>
+        <line class="ln" x1="240" y1="478" x2="240" y2="513" marker-end="url(#ah)"/>
+
+        <rect class="box" x="170" y="516" width="140" height="40" rx="20"/>
+        <text class="t c" x="240" y="541">机器人执行</text>
+        <path class="ln" d="M310 536 H428 Q436 536 436 528 V152 Q436 144 428 144 H346" marker-end="url(#ah)"/>
+        <text class="k c" x="444" y="340" transform="rotate(90 444 340)">每步回环</text>
+      </svg>
+
+      <svg class="dg" viewBox="0 0 480 600" role="img" aria-labelledby="d1b-t d1b-d">
+        <title id="d1b-t">路线 B：Leap OS · 自进化 Robot-Use Agent</title>
+        <desc id="d1b-d">离线自进化阶段由 Robot-Use Agent 在 v1 到 vN 间自主编写代码、仿真回放探针并诊断失败轨迹沉淀技能库，全程无人工修改；随后编译为高速、低成本的运行期技能程序，实时驱动机器人。</desc>
+        <text class="k ka" x="20" y="26">路线 B</text>
+        <text class="h" x="20" y="58">Leap OS · Robot-Use Agent</text>
+        <rect class="zone off" x="20" y="80" width="440" height="194" rx="12"/>
+        <text class="k ka" x="36" y="104">离线阶段 · 自主自进化闭环</text>
+        <rect class="tag acc" x="336" y="89" width="110" height="22" rx="11"/>
+        <text class="ps c" x="391" y="104">v1 → v2 → vN</text>
+
+        <rect class="box acc" x="36" y="122" width="122" height="62" rx="9"/>
+        <text class="t2 c" x="97" y="149">编写与改写</text>
+        <text class="s2 c" x="97" y="168">策略代码与技能</text>
+        <line class="ln acc" x1="158" y1="153" x2="175" y2="153" marker-end="url(#ahA)"/>
+
+        <rect class="box acc" x="179" y="122" width="122" height="62" rx="9"/>
+        <text class="t2 c" x="240" y="149">仿真探针实验</text>
+        <text class="s2 c" x="240" y="168">状态回滚与重放</text>
+        <line class="ln acc" x1="301" y1="153" x2="318" y2="153" marker-end="url(#ahA)"/>
+
+        <rect class="box acc" x="322" y="122" width="122" height="62" rx="9"/>
+        <text class="t2 c" x="383" y="149">诊断与蒸馏</text>
+        <text class="s2 c" x="383" y="168">日志 → 共享技能库</text>
+
+        <path class="ln pass" d="M383 184 V230 Q383 238 375 238 H105 Q97 238 97 230 V190" marker-end="url(#ahA)"/>
+        <rect class="pill pass" x="116" y="224" width="248" height="28" rx="14"/>
+        <text class="s2 c" x="240" y="242"><tspan class="ps">↻ 自主自进化</tspan> · 全程无人工改码</text>
+
+        <line class="ln acc" x1="240" y1="274" x2="240" y2="313" marker-end="url(#ahA)"/>
+        <text class="k ka" x="252" y="299">蒸馏并编译部署</text>
+
+        <rect class="zone run" x="20" y="316" width="440" height="264" rx="12"/>
+        <text class="k" x="36" y="340">运行期 · 高速低成本执行</text>
+        <rect class="box" x="140" y="352" width="200" height="34" rx="17"/>
+        <text class="t c" x="240" y="374">RGB 图像 + 关节状态</text>
+        <line class="ln" x1="240" y1="386" x2="240" y2="403" marker-end="url(#ah)"/>
+
+        <rect class="box acc" x="36" y="406" width="408" height="114" rx="10"/>
+        <text class="t c" x="240" y="429">编译后的技能控制程序</text>
+        <rect class="chip" x="48" y="440" width="118" height="42" rx="8"/>
+        <text class="s2 c" x="107" y="458">主动 3D 视觉</text>
+        <text class="s2 c" x="107" y="473">纯 RGB 几何</text>
+        <line class="ln" x1="167" y1="461" x2="178" y2="461" marker-end="url(#ah)"/>
+        <rect class="chip" x="181" y="440" width="118" height="42" rx="8"/>
+        <text class="s2 c" x="240" y="458">几何与轨迹规划</text>
+        <text class="s2 c" x="240" y="473">双臂运动学</text>
+        <line class="ln" x1="300" y1="461" x2="311" y2="461" marker-end="url(#ah)"/>
+        <rect class="chip" x="314" y="440" width="118" height="42" rx="8"/>
+        <text class="s2 c" x="373" y="458">闭环守护恢复</text>
+        <text class="s2 c" x="373" y="473">状态与视觉校验</text>
+        <rect class="chip acc" x="108" y="490" width="122" height="22" rx="11"/>
+        <text class="s2 c" x="169" y="505">高速实时控制</text>
+        <rect class="chip acc" x="246" y="490" width="126" height="22" rx="11"/>
+        <text class="s2 c" x="309" y="505">极低边际成本</text>
+
+        <line class="ln acc" x1="240" y1="520" x2="240" y2="538" marker-end="url(#ahA)"/>
+        <text class="k ka" x="252" y="534">实时驱动</text>
+        <rect class="box" x="170" y="541" width="140" height="32" rx="16"/>
+        <text class="t c" x="240" y="562">机器人执行</text>
+      </svg>
+    </div>
+  </figure>
+
+  <div class="contrib-box" aria-labelledby="contrib-h">
+    <div class="contrib-head">
+      <span class="kicker">核心贡献 · Key Contributions</span>
+      <h3 id="contrib-h">Leap OS Preview 的四大技术支柱</h3>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="card-top"><span class="ix">01</span><span class="cbadge">自主代码演进</span></div>
+        <h4>34 项任务全自主技能演进</h4>
+        <p>在四大基准套件全部 34 项任务（46 组配置）上取得 <b>90.79</b> 平均分（完全成功率 <b>86.4%</b>）——初始化后，智能体自主写码、诊断失败轨迹并迭代技能，<b>全程无人工改码</b>。</p>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="ix">02</span><span class="cbadge">+5.0 分 · 仿真实验</span></div>
+        <h4>以仿真为受控实验室</h4>
+        <p>利用状态回滚反事实重放与参数扫描，在 15 个困难任务上再提 <b>+5.0 分</b>，同时提炼出可检查、可跨任务复用的共享技能库。</p>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="ix">03</span><span class="cbadge">94.0 平均分 · 主动 RGB</span></div>
+        <h4>RGB 视觉精密操作</h4>
+        <p>视觉输入仅采用 RGB 相机（无深度相机、无物体网格），配合本体状态、标定 3D 几何、冻结 SAM 3 与主动腕部视角，在 8 项精细操作任务上取得 <b>94.0 平均分</b>（93.1% 完全成功率）。</p>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="ix">04</span><span class="cbadge">模块化真机迁移</span></div>
+        <h4>模块化架构已获真机验证</h4>
+        <p>将高层离散任务逻辑与本地硬件标定解耦——已在 UR12e 精密紧固件装配真机工位完成验证，并可直接扩展至物流纸箱打包等工业场景。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 WORKFLOW -->
+<section class="sec" id="workflow" aria-labelledby="wf-h">
+  <span class="kicker">02 · 双闭环架构</span>
+  <h2 id="wf-h">两个时间尺度上的双闭环</h2>
+  <div class="prose">
+    <p>每个任务都以自包含的闭环控制程序运行，输入仅包括顶视与腕部 RGB 图像、关节状态及自然语言指令。在单次任务执行内，冻结的 SAM 3 分割配合主动腕部视角与标定多视图几何，将原始 RGB 转化为可解释的白盒 3D 位姿；在回合之间，自主编程智能体负责诊断失败根因、设计仿真探针实验，并将有效改进蒸馏进共享技能库。</p>
+  </div>
+
+  <figure class="fig">
+    <div class="fig-h"><h3>回合内：运行期执行闭环</h3><small>运行于机器人端 · 高速低成本</small></div>
+    <svg class="dg wide" viewBox="0 0 1000 252" role="img" aria-labelledby="d2a-t d2a-d">
+      <title id="d2a-t">运行期闭环工作流</title>
+      <desc id="d2a-d">从左到右分为四步：解析目标、主动 3D 视觉、抓取与路径规划、守护式执行，随后驱动机器人动作；遇到滑落、失误或未达目标时回环重观测并重试。</desc>
+      <rect class="box" x="10" y="36" width="186" height="110" rx="10"/>
+      <circle class="badge" cx="34" cy="36" r="13"/><text class="n c" x="34" y="40.5">1</text>
+      <text class="t c" x="103" y="82">目标解析</text>
+      <text class="s c" x="103" y="106">目标物体与</text>
+      <text class="s c" x="103" y="123">空间约束关系</text>
+      <line class="ln" x1="198" y1="91" x2="229" y2="91" marker-end="url(#ah)"/>
+
+      <rect class="box acc" x="232" y="36" width="186" height="110" rx="10"/>
+      <circle class="badge" cx="256" cy="36" r="13"/><text class="n c" x="256" y="40.5">2</text>
+      <text class="t c" x="325" y="82">主动 3D 视觉</text>
+      <text class="s c" x="325" y="106">SAM 3 掩码 +</text>
+      <text class="s c" x="325" y="123">主动腕部近景观测</text>
+      <line class="ln" x1="420" y1="91" x2="451" y2="91" marker-end="url(#ah)"/>
+
+      <rect class="box" x="454" y="36" width="186" height="110" rx="10"/>
+      <circle class="badge" cx="478" cy="36" r="13"/><text class="n c" x="478" y="40.5">3</text>
+      <text class="t c" x="547" y="82">抓取与路径规划</text>
+      <text class="s c" x="547" y="106">双臂运动学求解</text>
+      <text class="s c" x="547" y="123">与避障安全检测</text>
+      <line class="ln" x1="642" y1="91" x2="673" y2="91" marker-end="url(#ah)"/>
+
+      <rect class="box acc" x="676" y="36" width="186" height="110" rx="10"/>
+      <circle class="badge" cx="700" cy="36" r="13"/><text class="n c" x="700" y="40.5">4</text>
+      <text class="t c" x="769" y="82">守护式执行</text>
+      <text class="s c" x="769" y="106">接触检测与</text>
+      <text class="s c" x="769" y="123">阶段性视觉校验</text>
+      <line class="ln" x1="864" y1="91" x2="895" y2="91" marker-end="url(#ah)"/>
+
+      <rect class="chip acc" x="898" y="62" width="92" height="58" rx="29"/>
+      <text class="t2 c" x="944" y="87">机器人</text>
+      <text class="t2 c" x="944" y="104">动作</text>
+
+      <path class="ln acc" d="M769 148 C769 228 325 228 325 153" marker-end="url(#ahA)"/>
+      <text class="s c" x="547" y="242">↺  出现滑脱、漏抓或状态未完成 → 立即重观测并重试</text>
+    </svg>
+    <svg class="dg narrow" viewBox="0 0 380 490" role="img" aria-labelledby="d2an-t">
+      <title id="d2an-t">运行期闭环工作流：目标解析、主动 3D 视觉、抓取与路径规划、守护式执行、机器人动作；遇滑脱或失误时回环重观测重试。</title>
+      <rect class="box" x="16" y="10" width="260" height="84" rx="10"/>
+      <circle class="badge" cx="44" cy="52" r="14"/><text class="n c" x="44" y="56.5">1</text>
+      <text class="t" x="70" y="42">目标解析</text>
+      <text class="s" x="70" y="64">目标物体与空间关系</text>
+      <line class="ln" x1="146" y1="94" x2="146" y2="115" marker-end="url(#ah)"/>
+      <rect class="box acc" x="16" y="118" width="260" height="84" rx="10"/>
+      <circle class="badge" cx="44" cy="160" r="14"/><text class="n c" x="44" y="164.5">2</text>
+      <text class="t" x="70" y="150">主动 3D 视觉</text>
+      <text class="s" x="70" y="172">SAM 3 掩码 + 主动腕部视角</text>
+      <line class="ln" x1="146" y1="202" x2="146" y2="223" marker-end="url(#ah)"/>
+      <rect class="box" x="16" y="226" width="260" height="84" rx="10"/>
+      <circle class="badge" cx="44" cy="268" r="14"/><text class="n c" x="44" y="272.5">3</text>
+      <text class="t" x="70" y="258">抓取与路径规划</text>
+      <text class="s" x="70" y="280">双臂运动学与避障检测</text>
+      <line class="ln" x1="146" y1="310" x2="146" y2="331" marker-end="url(#ah)"/>
+      <rect class="box acc" x="16" y="334" width="260" height="84" rx="10"/>
+      <circle class="badge" cx="44" cy="376" r="14"/><text class="n c" x="44" y="380.5">4</text>
+      <text class="t" x="70" y="366">守护式执行</text>
+      <text class="s" x="70" y="388">接触与视觉闭环校验</text>
+      <line class="ln" x1="146" y1="418" x2="146" y2="439" marker-end="url(#ah)"/>
+      <rect class="chip acc" x="76" y="442" width="140" height="40" rx="20"/>
+      <text class="t2 c" x="146" y="467">机器人动作</text>
+      <path class="ln acc" d="M278 376 C340 376 340 160 284 160" marker-end="url(#ahA)"/>
+      <text class="s2 c" x="356" y="268" transform="rotate(-90 356 268)">滑脱或失误 → 重观测重试</text>
+    </svg>
+  </figure>
+
+  <figure class="fig">
+    <div class="fig-h"><h3>回合间：自主智能体自进化闭环</h3><small>全自主演进 · 零人工写代码</small></div>
+    <svg class="dg wide" viewBox="0 0 1000 500" role="img" aria-labelledby="d2b-t d2b-d">
+      <title id="d2b-t">回合间自主智能体自进化闭环</title>
+      <desc id="d2b-d">跨版本持续运行的自主自进化闭环，回合间无需人工读日志或改代码：执行当前程序、自动诊断瓶颈、运行受控仿真实验、蒸馏并提交可复用技能至共享技能库；无收益的候选改动自动丢弃。</desc>
+      <rect class="zone auto" x="1" y="1" width="998" height="498" rx="16"/>
+      <text class="k ka" x="28" y="34">自主自进化闭环 · SELF-EVOLUTION LOOP</text>
+      <text class="k" x="28" y="52">跨版本持续迭代 v1 → v2 → v3 …</text>
+      <rect class="tag acc" x="634" y="20" width="338" height="34" rx="17"/>
+      <circle class="noh" cx="656" cy="37" r="8"/><line class="noh" x1="650.3" y1="42.7" x2="661.7" y2="31.3"/>
+      <text class="s" x="674" y="41.5">回合之间无人工读日志或手工改代码</text>
+
+      <rect class="hub" x="150" y="68" width="700" height="90" rx="14"/>
+      <text class="h c" x="500" y="100">自主编程智能体（Robot-Use Agent）</text>
+      <rect class="tag acc" x="192" y="114" width="110" height="26" rx="13"/><text class="s2 c" x="247" y="131.5">阅读轨迹日志</text>
+      <line class="ln" x1="306" y1="127" x2="328" y2="127" marker-end="url(#ah)"/>
+      <rect class="tag acc" x="332" y="114" width="116" height="26" rx="13"/><text class="s2 c" x="390" y="131.5">提出根因假设</text>
+      <line class="ln" x1="452" y1="127" x2="474" y2="127" marker-end="url(#ah)"/>
+      <rect class="tag acc" x="478" y="114" width="128" height="26" rx="13"/><text class="s2 c" x="542" y="131.5">设计仿真探针实验</text>
+      <line class="ln" x1="610" y1="127" x2="632" y2="127" marker-end="url(#ah)"/>
+      <rect class="tag acc" x="636" y="114" width="166" height="26" rx="13"/><text class="s2 c" x="719" y="131.5">改写并提交验证代码</text>
+      <path class="ln bus" d="M500 158 V174 M128 174 H872"/>
+      <line class="ln bus" x1="128" y1="174" x2="128" y2="197" marker-end="url(#ahA)"/>
+      <line class="ln bus" x1="376" y1="174" x2="376" y2="197" marker-end="url(#ahA)"/>
+      <line class="ln bus" x1="624" y1="174" x2="624" y2="197" marker-end="url(#ahA)"/>
+      <line class="ln bus" x1="872" y1="174" x2="872" y2="197" marker-end="url(#ahA)"/>
+
+      <rect class="box" x="28" y="200" width="200" height="100" rx="10"/>
+      <circle class="badge" cx="52" cy="200" r="13"/><text class="n c" x="52" y="204.5">1</text>
+      <text class="t c" x="128" y="242">执行当前程序</text>
+      <text class="s2 c" x="128" y="268">批量滚动评测并记录</text>
+      <text class="s2 c" x="128" y="285">状态轨迹与关键帧</text>
+      <line class="ln" x1="230" y1="250" x2="273" y2="250" marker-end="url(#ah)"/>
+      <rect class="box" x="276" y="200" width="200" height="100" rx="10"/>
+      <circle class="badge" cx="300" cy="200" r="13"/><text class="n c" x="300" y="204.5">2</text>
+      <text class="t c" x="376" y="242">自主诊断瓶颈</text>
+      <text class="s2 c" x="376" y="268">定位最早发生的视觉、</text>
+      <text class="s2 c" x="376" y="285">抓取或路径碰撞故障</text>
+      <line class="ln" x1="478" y1="250" x2="521" y2="250" marker-end="url(#ah)"/>
+      <rect class="box" x="524" y="200" width="200" height="100" rx="10"/>
+      <circle class="badge" cx="548" cy="200" r="13"/><text class="n c" x="548" y="204.5">3</text>
+      <text class="t c" x="624" y="242">受控仿真实验</text>
+      <text class="s2 c" x="624" y="268">状态回滚反事实重放</text>
+      <text class="s2 c" x="624" y="285">与物理参数扫描</text>
+      <line class="ln" x1="726" y1="250" x2="769" y2="250" marker-end="url(#ah)"/>
+      <rect class="box acc" x="772" y="200" width="200" height="100" rx="10"/>
+      <circle class="badge" cx="796" cy="200" r="13"/><text class="n c" x="796" y="204.5">4</text>
+      <text class="t c" x="872" y="242">蒸馏提交技能</text>
+      <text class="s2 c" x="872" y="268">将验证有效的改进沉淀</text>
+      <text class="s2 c" x="872" y="285">为可复用共享技能</text>
+
+      <path class="ln fail" d="M812 301 V336 Q812 344 804 344 H384 Q376 344 376 336 V304" marker-end="url(#ahW)"/>
+      <rect class="pill fail" x="434" y="330" width="320" height="28" rx="14"/>
+      <line class="xw" x1="450" y1="340" x2="458" y2="348"/><line class="xw" x1="458" y1="340" x2="450" y2="348"/>
+      <text class="s2" x="468" y="348.2"><tspan class="fl">无收益</tspan> → 自动丢弃改动并验证下一假设</text>
+
+      <path class="ln pass" d="M932 301 V404 H136 Q128 404 128 396 V305" marker-end="url(#ahA)"/>
+      <text class="k ka" x="142" y="372">↻ 下一版本</text>
+      <rect class="pill pass" x="308" y="390" width="424" height="28" rx="14"/>
+      <circle class="ok" cx="328" cy="404" r="7"/><path class="ok-t" d="M324.6 404.3 l2.4 2.4 l4.4 -4.8"/>
+      <text class="s2" x="342" y="408.2"><tspan class="ps">提交入库</tspan> → 冻结新版本并将技能写入共享技能库</text>
+      <circle class="dot" cx="932" cy="404" r="4.5"/>
+      <line class="ln pass" x1="932" y1="404" x2="932" y2="433" marker-end="url(#ahA)"/>
+      <rect class="lib" x="680" y="436" width="292" height="34" rx="17"/>
+      <text class="lib-t c" x="826" y="457.5">共享技能库 → 跨任务复用与复利</text>
+    </svg>
+    <svg class="dg narrow" viewBox="0 0 380 892" role="img" aria-labelledby="d2bn-t">
+      <title id="d2bn-t">回合间自主自进化闭环：无人工读日志或改代码，依次执行当前程序、自主诊断瓶颈、受控仿真实验、蒸馏提交技能。</title>
+      <rect class="zone auto" x="1" y="1" width="378" height="890" rx="14"/>
+      <text class="k ka" x="20" y="28">自主自进化闭环</text>
+      <text class="k" x="20" y="48">跨版本持续迭代 v1 → v2 → v3 …</text>
+      <rect class="tag acc" x="20" y="66" width="340" height="40" rx="12"/>
+      <circle class="noh" cx="40" cy="86" r="8"/><line class="noh" x1="34.3" y1="91.7" x2="45.7" y2="80.3"/>
+      <text class="s2" x="58" y="90">回合之间无人工读日志或改代码</text>
+
+      <rect class="hub" x="20" y="122" width="340" height="124" rx="12"/>
+      <text class="h c" x="190" y="156">自主编程智能体</text>
+      <rect class="tag acc" x="28" y="170" width="158" height="26" rx="13"/><text class="s2 c" x="107" y="187.5">阅读轨迹日志</text>
+      <rect class="tag acc" x="194" y="170" width="158" height="26" rx="13"/><text class="s2 c" x="273" y="187.5">提出根因假设</text>
+      <rect class="tag acc" x="28" y="206" width="158" height="26" rx="13"/><text class="s2 c" x="107" y="223.5">设计仿真探针</text>
+      <rect class="tag acc" x="194" y="206" width="158" height="26" rx="13"/><text class="s2 c" x="273" y="223.5">改写并提交代码</text>
+      <line class="ln acc" x1="190" y1="246" x2="190" y2="274" marker-end="url(#ahA)"/>
+
+      <rect class="box" x="46" y="278" width="288" height="84" rx="10"/>
+      <circle class="badge" cx="70" cy="278" r="13"/><text class="n c" x="70" y="282.5">1</text>
+      <text class="t" x="62" y="312">执行当前程序</text>
+      <text class="s2" x="62" y="336">批量评测并记录状态与关键帧</text>
+      <line class="ln" x1="190" y1="363" x2="190" y2="383" marker-end="url(#ah)"/>
+      <rect class="box" x="46" y="386" width="288" height="84" rx="10"/>
+      <circle class="badge" cx="70" cy="386" r="13"/><text class="n c" x="70" y="390.5">2</text>
+      <text class="t" x="62" y="420">自主诊断瓶颈</text>
+      <text class="s2" x="62" y="444">定位最早的视觉、抓取或路径故障</text>
+      <line class="ln" x1="190" y1="471" x2="190" y2="491" marker-end="url(#ah)"/>
+      <rect class="box" x="46" y="494" width="288" height="84" rx="10"/>
+      <circle class="badge" cx="70" cy="494" r="13"/><text class="n c" x="70" y="498.5">3</text>
+      <text class="t" x="62" y="528">受控仿真实验</text>
+      <text class="s2" x="62" y="552">状态回滚重放与参数扫描</text>
+      <line class="ln" x1="190" y1="579" x2="190" y2="599" marker-end="url(#ah)"/>
+      <rect class="box acc" x="46" y="602" width="288" height="84" rx="10"/>
+      <circle class="badge" cx="70" cy="602" r="13"/><text class="n c" x="70" y="606.5">4</text>
+      <text class="t" x="62" y="636">蒸馏并提交技能</text>
+      <text class="s2" x="62" y="660">将有效改动沉淀为共享技能</text>
+
+      <path class="ln" d="M190 687 V702 M116 702 H264"/>
+      <line class="ln pass" x1="116" y1="702" x2="116" y2="716" marker-end="url(#ahA)"/>
+      <line class="ln fail" x1="264" y1="702" x2="264" y2="716" marker-end="url(#ahW)"/>
+      <rect class="box acc" x="46" y="720" width="140" height="92" rx="10"/>
+      <circle class="ok" cx="64" cy="744" r="9"/><path class="ok-t" d="M59.5 744.5 l3 3 l5.5 -6"/>
+      <text class="t2" x="80" y="749">提交入库</text>
+      <text class="s2" x="58" y="774">冻结新版本并沉淀</text>
+      <text class="s2" x="58" y="792">至共享技能库</text>
+      <rect class="box warn" x="194" y="720" width="140" height="92" rx="10"/>
+      <line class="xw" x1="207" y1="739" x2="217" y2="749"/><line class="xw" x1="217" y1="739" x2="207" y2="749"/>
+      <text class="t2" x="228" y="749">无收益</text>
+      <text class="s2" x="206" y="774">自动丢弃改动，</text>
+      <text class="s2" x="206" y="792">测试下一假设</text>
+
+      <path class="ln pass" d="M45 766 H34 Q26 766 26 758 V328 Q26 320 34 320 H43" marker-end="url(#ahA)"/>
+      <text class="k ka c" x="17" y="544" transform="rotate(-90 17 544)">提交 · 下一版本</text>
+      <path class="ln fail" d="M335 766 H346 Q354 766 354 758 V436 Q354 428 346 428 H338" marker-end="url(#ahW)"/>
+      <text class="k kw c" x="363" y="598" transform="rotate(90 363 598)">无收益 · 下一假设</text>
+
+      <line class="ln pass" x1="116" y1="813" x2="116" y2="833" marker-end="url(#ahA)"/>
+      <rect class="lib" x="20" y="836" width="340" height="36" rx="18"/>
+      <text class="lib-t c" x="190" y="858.5">共享技能库 → 跨任务迁移复用</text>
+    </svg>
+  </figure>
+
+  <div class="case">
+    <h3>案例解析：Hang Mugs（杯子挂架）</h3>
+    <div class="prose">
+      <p>早期版本曾反复调整杯柄套上挂钩的最后一段轨迹。智能体通过失败回放定位到真正根因其实发生在更早阶段：机械臂摆动转移途中，杯身撞上了杯架中央立柱而被碰落。加入简洁的净空检测——当直连转弯路径过于贴近立柱时自动绕行外侧路径点——直接将中途掉落次数从 37 降至 0，标准模式得分从 74.7 跃升至 89.3，在 RoboDojo Verified v1.1 上达到 90.5。</p>
+    </div>
+    <div class="pair">
+      <figure><div class="vhead"><span>加入绕行策略前</span><span class="sc">40 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_fail.mp4" muted playsinline controls preload="metadata" aria-label="Hang Mugs 绕行前顶视画面"></video></figure>
+      <figure><div class="vhead"><span>加入绕行策略后</span><span class="sc win">100 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_success.mp4" muted playsinline controls preload="metadata" aria-label="Hang Mugs 绕行后顶视画面"></video></figure>
+    </div>
+    <div class="pairbar"><span>同一初始布局（顶视视角）。转向第二个挂钩时，新版程序识别到直连路径逼近立柱，主动走更宽的外侧弧线完成挂杯。</span><button class="vbtn" type="button" data-play>从头同步播放</button></div>
+  </div>
+</section>
+
+<!-- 03 SIM LAB -->
+<section class="sec" id="lab" aria-labelledby="lab-h">
+  <span class="kicker">03 · 仿真实验室</span>
+  <h2 id="lab-h">利用仿真特权，发现可直迁真机的通用技能</h2>
+  <div class="prose">
+    <p>乍看之下，将回合精确回滚到接触瞬间、或从同一状态并发重放上百次反事实尝试，似乎是真机无法拥有的“仿真特权”。在端到端神经网络训练中，依赖仿真特权往往适得其反——因为仿真器的渲染与接触伪影会被编码进黑盒权重里。但对于智能体编写的显式代码策略，这种结构性的 Sim-to-Real 鸿沟小得多。</p>
+    <p>由于最终部署的程序只读取标定后的 RGB 图像与关节状态，我们可以刻意把离线仿真状态回滚当作高速、零磨损的“技能工厂”：让编程智能体系统探索不同几何形状该如何抓取、双臂如何配合交接，以及轨迹如何避障并闭环校验。走出仿真器的不是绑定仿真物理引擎的黑盒权重，而是可直接迁移到真实硬件的显式操作技能。</p>
+  </div>
+
+  <div class="probes">
+    <article class="probe">
+      <div class="art">
+        <svg class="dg" viewBox="0 0 280 132" role="img" aria-label="参数扫描成功率曲线：在宽阔的成功平台上选取中心点">
+          <rect class="reach" x="104" y="22" width="92" height="88" opacity=".8"/>
+          <line class="ax" x1="24" y1="110" x2="268" y2="110"/>
+          <line class="ax" x1="24" y1="18" x2="24" y2="110"/>
+          <path class="l1" d="M28 104 C62 104 70 34 104 34 L196 34 C230 34 238 104 266 104"/>
+          <line class="ln hair" x1="150" y1="34" x2="150" y2="110"/>
+          <circle class="surf" cx="150" cy="34" r="7"/><circle class="dot" cx="150" cy="34" r="5"/>
+          <text class="k c" x="150" y="14">宽阔成功平台</text>
+          <text class="k e" x="268" y="127">物理参数 →</text>
+          <text class="k" x="24" y="127">成功率 ↑</text>
+        </svg>
+      </div>
+      <div class="txt">
+        <h3>参数扫描（Parameter Sweeps）</h3>
+        <p>回滚到接触前状态，单变量扫描控制器参数并选取宽阔成功平台的中心值，避免过拟合边界点。已用于螺丝每圈下压进给量与杯架绕行安全裕度。</p>
+      </div>
+    </article>
+    <article class="probe">
+      <div class="art">
+        <svg class="dg" viewBox="0 0 280 132" role="img" aria-label="从同一保存状态分叉出四条候选策略，一条成功三条失败">
+          <path class="ghost" d="M40 66 C120 66 140 22 228 22"/>
+          <path class="ghost" d="M40 66 C120 66 140 88 228 88"/>
+          <path class="ghost" d="M40 66 C120 66 140 114 228 114"/>
+          <path class="l1" d="M40 66 C120 66 140 55 228 55"/>
+          <line class="no" x1="236" y1="16" x2="248" y2="28"/><line class="no" x1="248" y1="16" x2="236" y2="28"/>
+          <line class="no" x1="236" y1="82" x2="248" y2="94"/><line class="no" x1="248" y1="82" x2="236" y2="94"/>
+          <line class="no" x1="236" y1="108" x2="248" y2="120"/><line class="no" x1="248" y1="108" x2="236" y2="120"/>
+          <circle class="ok" cx="242" cy="55" r="9"/><path class="ok-t" d="M237.5 55.5 l3 3 l5.5 -6"/>
+          <circle class="surf" cx="34" cy="66" r="9"/><circle cx="34" cy="66" r="7" style="fill:var(--ink)"/>
+          <text class="k" x="10" y="96">回滚</text><text class="k" x="10" y="109">状态</text>
+        </svg>
+      </div>
+      <div class="txt">
+        <h3>反事实重放（Counterfactual Replays）</h3>
+        <p>从同一存档状态并行评估多种候选抓法或推动策略。在受控 <i>Push T</i> 实验中，粗推加慢速微调两段策略在留出布局上达到 99.6%，高于同期 RL 基线的 97.8%。</p>
+      </div>
+    </article>
+  </div>
+
+  <ul class="strip" aria-label="仿真实验核心成果">
+    <li><b class="num">0</b><span>部署的强化学习黑盒策略数量</span></li>
+    <li><b class="num">+5.02</b><span>15 轮仿真实验带来的基准提分（81.01 → 86.03）</span></li>
+    <li><b class="num">&gt;40×</b><span>同任务下相比成功 RL 节省的交互回合倍数</span></li>
+  </ul>
+
+  <aside class="note insight" aria-labelledby="ins-h">
+    <span class="note-k">受控对照实验 · Push T 与多阶段任务</span>
+    <h3 id="ins-h">在同任务仿真对照中，自主代码演进展现更高的交互效率与可检查复用能力</h3>
+    <div class="vs" role="group" aria-label="Push T 同任务对照：RL 基线对比自主代码演进">
+      <div class="vs-c rl"><span class="vs-l">Push T 对照实验 · RL 基线</span><b class="num">~13,000</b><p>个训练回合（6 轮共 33,000 次推动转移），在对照留出布局上学会过冲控制并达到 97.8% 成功率。</p></div>
+      <div class="vs-x" aria-hidden="true">vs.</div>
+      <div class="vs-c code"><span class="vs-l">Push T 对照实验 · 自主代码演进</span><b class="num">~320</b><p>个报告回合（含诊断与 120 组留出布局）验证出两段式策略，对照集成功率达 99.6%（v1.1 基准得分：标准 92.0 / 随机 93.3）。</p></div>
+    </div>
+    <p><b>受控实验中的高交互效率。</b>在我们的 <i>Push T</i> 对照实验中，RL 基线达到了 97.8%，但消耗了约 40 倍的交互回合；编程智能体直接从失败轨迹中诊断出过冲，写出显式的“粗推+慢调”两段策略，在同一留出测试集上取得 99.6%。同样在单杯抓取任务上，残差 RL 经 256 万环境步从 78% 提升至 93.3%，而通过轨迹诊断修正抓取几何后达到 99.7%。</p>
+    <p><b>长程任务中的离散策略跃迁。</b>在更长、接触更敏感的多阶段任务上，逐步探索噪声（在我们的 RL 基线中累计高达 3300 万环境步与 156 万残差转移）容易将物体从平行夹爪中震落，且难以发现新的离散结构策略（如绕过杯架立柱、提前预判传送带目标）；而受控仿真重放仅用数百回合即带来 +14 至 +48 分的提升。</p>
+    <p><b>可检查、可跨任务复用的代码技能。</b>相比封装在单一任务神经网络权重中的隐式表征，经验证的抓取模板、双臂交接与异常恢复代码可以直接审阅、维护，并作为可靠模块复用到后续新任务中。</p>
+    <ul class="skills" aria-label="共享技能库示例">
+      <li>主动腕部视角</li><li>无碰撞避障弧线</li><li>接触守护检测</li><li>双臂空中交接</li>
+    </ul>
+  </aside>
+
+  <div class="case">
+    <h3>改进前后对比：Push T</h3>
+    <div class="pair">
+      <figure><div class="vhead"><span>改进前</span><span class="sc">0 / 100</span></div><video src="assets/push-t/V2R-s112-10.mp4" muted playsinline controls preload="metadata" aria-label="Push T 改进前留出测试布局"></video></figure>
+      <figure><div class="vhead"><span>改进后</span><span class="sc win">100 / 100</span></div><video src="assets/push-t/V3R-s112-10.mp4" muted playsinline controls preload="metadata" aria-label="Push T 改进后同一留出测试布局"></video></figure>
+    </div>
+    <div class="pairbar"><span>同一留出测试布局。旧版单次推动直接过冲且无法挽回；新版主动提前留出余量、重新观测，再以慢速微推精准到位。</span><button class="vbtn" type="button" data-play>从头同步播放</button></div>
+  </div>
+  <div class="case">
+    <h3>改进前后对比：Put Bottles into Dustbin</h3>
+    <div class="pair">
+      <figure><div class="vhead"><span>未校验高位路径</span><span class="sc">25 / 100</span></div><video src="assets/bottle-routes/V3R.mp4" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 高位路径碰倒瓶子"></video></figure>
+      <figure><div class="vhead"><span>安全外侧绕行弧线</span><span class="sc win">100 / 100</span></div><video src="assets/bottle-routes/V4R.mp4" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 外侧绕行全部入桶"></video></figure>
+    </div>
+    <div class="pairbar"><span>同一布局。高位直进会碰倒立着的瓶子；改为外侧安全弧线后完好避开干扰，所有瓶子顺利入桶。</span><button class="vbtn" type="button" data-play>从头同步播放</button></div>
+  </div>
+</section>
+
+<!-- 04 RESULTS -->
+<section class="sec" id="results" aria-labelledby="res-h">
+  <span class="kicker">04 · 基准测试</span>
+  <h2 id="res-h">全量基准表现与 RGB 视觉精密操作</h2>
+
+  <div class="charts">
+    <figure>
+      <div class="fig-h"><h3>RoboDojo-Sim 基准对比</h3><small>四大套件均值 · 34 项任务 · 得分与完全成功率</small></div>
+      <ol class="hb" id="prog" aria-label="各系统平均分对比"></ol>
+      <figcaption>所有柱条均按统一四套件 RoboDojo-Sim Agent Track 口径（Generalization、Precision、Long-Horizon、Memory，34 项任务 / 46 组配置）直接对比。Leap OS Preview 取得 <b>90.79</b>（完全成功率 <b>86.4%</b>），数值高于 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim 公开榜单</a>上所有已发布方案（最高公开条目 HexaShell* 为 89.80）。本报告基于官方 RoboDojo-Sim Verified (v1.1) 评测器产出；与公开榜上的 <code>* Rules differ</code> Agent* 方案类似，我们的离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</figcaption>
+    </figure>
+
+    <figure>
+      <div class="fig-h"><h3>全部 34 项任务分套件得分</h3><small>LEAP OS PREVIEW · 四套件均值 90.79（86.4% 完全成功）</small></div>
+      <ol class="hb cat" id="cats" aria-label="各任务套件平均分"></ol>
+    </figure>
+
+    <div class="belief">
+      <div class="fig-h"><h3>RGB 视觉精密操作：冻结 SAM 3、主动视觉与白盒几何</h3><small>8 项精细任务 · RGB 视觉 + 本体关节与标定 · 无深度相机 / 无物体网格</small></div>
+      <div class="prose">
+        <p><b>无深度相机与物体网格下的系统级精密操作。</b>具身学习领域常认为显式代码策略难以仅靠 RGB 视觉完成精细装配，必须依赖端到端视觉运动网络。在 Leap OS Preview 中，视觉输入仅为三路 RGB 相机（顶视与双腕部，无深度图、无 CAD 网格），配合机器人本体关节状态、相机标定与运动学模型。在 34 项基准任务上，系统整体取得 <b>90.79</b>，在 8 项精细（Precision）任务上取得 <b>94.0</b>（93.1% 完全成功率），对比公开 VLA 基线 Era0 的 43.26（36.1% 成功率）与 π0.5 的 12.40。由于这是跨架构的系统级对比而非单因素视觉消融，我们的设计假设是：保持 SAM 3 冻结有助于保留大规模图文对比与掩码预训练习得的开放场景分割表征，避免被狭窄低维动作监督覆盖。</p>
+        <p><b>直面 9–47&nbsp;mm 仿真审计 RGB 误差与按需主动视觉。</b>即便在标定良好的仿真环境中，不含深度与网格的纯 RGB 轮廓仍存在厘米级误差：离线对照仿真真值审计发现，单顶视图存在 9–20&nbsp;mm 中心中位误差（凹形碗达 20.0&nbsp;mm），杂乱小物件达 11–25&nbsp;mm；单正面腕部视角会沿视线方向将竖直瓶体拉长 30–47&nbsp;mm；透明玻璃管跨三视角仍残留 7.6–11&nbsp;mm 掩码边界漂移（中位 7.6&nbsp;mm，90 分位 10.9&nbsp;mm）；锤子与扳手的视觉质心也与真实重心相差 9–16&nbsp;mm，提起后会引发 30–80&nbsp;mm 末端摆动。Leap OS Preview 采用智能体规划的<b>主动视觉</b>：先以快速顶视完成粗路径规划，再按需将腕部相机无碰撞贴近钥匙孔、充电口、螺丝头、碗沿等精细目标数厘米处，通过正运动学与手眼标定重建多视角 3D 几何，在仿真真值审计中将不透明目标对齐误差按需压低至 0.2–1.2&nbsp;mm。</p>
+        <p><b>残余厘米级误差为何很少影响成功率。</b>对于多视角也无法消除的 8–25&nbsp;mm 误差（玻璃折射、遮挡、偏心重心），显式代码依靠柔顺力学与闭环校验将其吸收，而非开环回放坐标：圆柱件在夹紧前先经指尖自定心，提起工具后在手中重新观测实际倾角再执行交接或放置，夹爪宽度与关节堵转守护一旦检测到异常即刻触发重观测重试。因此 <i>Insert Tubes</i> 即便存在 8–11&nbsp;mm 玻璃管误差仍取得 <b>99.6</b> 分（99.3% 成功率），<i>Fasten Screws</i> 达到 <b>96.7</b> 分（93.3% 成功率），Precision 套件均值达 <b>94.0</b>；在 <i>Hang Mugs</i> 上将运行期估计替换为真值手内位姿，130 次挂杯中也仅改变 2–6 次结果。</p>
+      </div>
+      <ul class="strip" style="margin-top:26px;padding-block:20px" aria-label="仿真真值审计 RGB 3D 感知误差与主动视觉收敛">
+        <li><b class="num">9–47 mm</b><span>仿真审计 RGB 轮廓误差：单视角/杂乱场景 9–25 mm、单射线拉伸 30–47 mm、工具质心偏移 9–16 mm</span></li>
+        <li><b class="num">0.2–1.2 mm</b><span>按需主动视觉（仿真审计）：腕部相机近景侧视+顶视重建，将不透明目标对齐误差压缩至 0.6–1.2 mm（螺丝轴向 0.13–0.37 mm）</span></li>
+        <li><b class="num">99.6 / 100</b><span>闭环误差吸收：即便透明玻璃管存在 7.6–11 mm 掩码漂移，接触守护与重试策略仍达 99.3% 成功率</span></li>
+      </ul>
+      <div class="vs" style="margin-top:22px" role="group" aria-label="Precision 套件系统级对比：公开最强 VLA 对比 Leap OS Preview">
+        <div class="vs-c rl"><span class="vs-l">公开最强 VLA · <span style="text-transform:none">Era0</span>（Precision 套件）</span><b class="num">43.26</b><p>端到端 VLA 在 8 项精细操作任务上的公开表现（完全成功率 36.1%；π0.5 为 12.40）。</p></div>
+        <div class="vs-x" aria-hidden="true">vs.</div>
+        <div class="vs-c code"><span class="vs-l">Leap OS Preview · SAM 3 + 主动视觉</span><b class="num">94.0</b><p>冻结 SAM 3 分割、主动腕部近景、标定 3D 几何与闭环守护的系统级组合（完全成功率 93.1%）。</p></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="fig-h"><h3>全部 46 组任务配置明细</h3><small>四大套件 34 项任务 · 12 项泛化任务同时评测标准（Standard）与随机（Random）模式</small></div>
+      <div class="ctl">
+        <div role="group" aria-label="按套件筛选" id="catfilter"><span class="lbl">套件</span></div>
+        <div role="group" aria-label="排序方式" id="sorter"><span class="lbl">排序</span></div>
+      </div>
+      <ol class="board" id="board" aria-label="任务配置得分榜单"></ol>
+      <div class="boardfoot"><span id="count" aria-live="polite"></span><button class="vbtn" type="button" id="more" aria-expanded="false" aria-controls="board">展开全部 46 组配置 ▾</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 OFFLINE -->
+<section class="sec" id="offline" aria-labelledby="off-h">
+  <span class="kicker">05 · 为何离线编译</span>
+  <h2 id="off-h">高速、低成本的实时执行</h2>
+  <div class="prose">
+    <p>离线代码演进将编程智能体的高频调用移出控制环，开发成本由后续执行次数分摊，使运行期保持<b>高速且低成本</b>。这一点在自带物理节拍的动态任务上尤为重要：当在线智能体花数秒等待云端模型响应时，传送带上的移动目标早已离开工作区；而本地视觉关键帧（SAM 3）叠加连续关节控制可在可达窗口内稳准拦截目标。</p>
+  </div>
+
+  <figure class="fig">
+    <div class="panel">
+      <h3>移动传送带上的示意性控制环时序对比</h3>
+      <svg class="dg" style="max-width:760px;margin-inline:auto" viewBox="0 0 520 250" role="img" aria-labelledby="d3b-t d3b-d">
+        <title id="d3b-t">动态任务控制时序图</title>
+        <desc id="d3b-d">6 秒传送带时序对比。目标在 1 至 2.5 秒内处于可达窗口。在线智能体花费近 3 秒模型思考，出手时目标已错过；Leap OS Preview 通过短时本地视觉关键帧与逐帧关节控制在窗口内稳准抓取。</desc>
+        <rect class="reach" x="188" y="40" width="96" height="164"/>
+        <text class="k c" x="236" y="32">目标可达窗口</text>
+
+        <text class="t2" x="0" y="86">在线</text>
+        <text class="t2" x="0" y="104">智能体</text>
+        <rect class="think" x="128" y="72" width="167" height="40" rx="3"/>
+        <text class="s2 c" x="211" y="96">模型推理等待</text>
+        <rect class="act" x="297" y="72" width="22" height="40" rx="3"/>
+        <rect class="think" x="321" y="72" width="154" height="40" rx="3"/>
+        <text class="s2 c" x="398" y="96">模型推理等待</text>
+        <rect class="act" x="477" y="72" width="11" height="40" rx="2"/>
+        <line class="no" x1="302" y1="52" x2="312" y2="62"/><line class="no" x1="312" y1="52" x2="302" y2="62"/>
+        <text class="k" x="320" y="62">目标已移出</text>
+
+        <text class="t2" x="0" y="168">Leap OS</text>
+        <text class="t2" x="0" y="186">Preview</text>
+        <rect class="key" x="129" y="150" width="23" height="14" rx="2"/>
+        <rect class="key" x="309" y="150" width="23" height="14" rx="2"/>
+        <rect x="128" y="170" width="360" height="18" rx="3" fill="url(#steps)"/>
+        <line class="ln hair" x1="232" y1="149" x2="232" y2="192" style="stroke:var(--ink)"/>
+        <circle class="ok" cx="232" cy="140" r="9"/><path class="ok-t" d="M227.5 140.5 l3 3 l5.5 -6"/>
+        <text class="k c" x="232" y="127">稳准捕获</text>
+
+        <line class="ax" x1="128" y1="214" x2="488" y2="214"/>
+        <g class="k c">
+          <text class="k c" x="128" y="232">0 s</text><text class="k c" x="188" y="232">1</text><text class="k c" x="248" y="232">2</text><text class="k c" x="308" y="232">3</text><text class="k c" x="368" y="232">4</text><text class="k c" x="428" y="232">5</text><text class="k c" x="488" y="232">6 s</text>
+        </g>
+        <defs>
+          <pattern id="steps" width="6" height="18" patternUnits="userSpaceOnUse" x="128"><rect width="4.5" height="18" style="fill:var(--s1)"/></pattern>
+        </defs>
+      </svg>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:color-mix(in srgb,var(--s2) 18%,transparent);border:1px solid var(--s2)"></i>模型推理等待</span>
+        <span><i style="background:var(--s2)"></i>动作触发</span>
+        <span><i style="background:var(--paper);border:1.5px solid var(--s1)"></i>本地视觉关键帧（约 0.4 s）</span>
+        <span><i style="background:repeating-linear-gradient(to right,var(--s1) 0 4px,transparent 4px 6px)"></i>连续逐帧关节控制</span>
+      </div>
+      <figcaption>示意性时序对比（非同硬件实测延迟基准）：本地视觉关键帧叠加连续关节控制，使动作响应保持在传送带可达窗口内。</figcaption>
+    </div>
+  </figure>
+</section>
+
+<!-- 06 SIM-TO-REAL -->
+<section class="sec" id="sim2real" aria-labelledby="s2r-h">
+  <span class="kicker">06 · 真机迁移（Sim-to-Real）</span>
+  <h2 id="s2r-h">在真实硬件上验证模块化架构</h2>
+  <div class="prose">
+    <p>由于 Leap OS Preview 程序仅依赖真实机器人常规观测——RGB 相机、关节位置、夹爪宽度与标定运动学——高层离散操作逻辑得以与各工位的本地物理标定解耦，无需为每个工位重训黑盒端到端网络。下面通过 UR12e 精密装配真机案例展示该架构，并简要说明同一套智能体技能演进流程如何落地至物流打包场景。</p>
+  </div>
+
+  <figure class="fig">
+    <svg class="dg wide" viewBox="0 0 1000 400" role="img" aria-labelledby="d4-t d4-d">
+      <title id="d4-t">双层 Sim-to-Real 迁移架构</title>
+      <desc id="d4-d">上层离散任务逻辑零重写直接迁移，包括任务编排、主动视角、抓法选择、无碰撞避障弧线与阶段视觉校验；中间为硬件接口与标定层；下层仅在真机本地做短暂参数标定。</desc>
+      <rect class="layer-up" x="1" y="1" width="998" height="168" rx="14"/>
+      <text class="k ka" x="28" y="36">直接迁移 · 无需重写代码</text>
+      <text class="s e" x="972" y="36">离散任务逻辑与技能层</text>
+      <rect class="box acc" x="28" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="117.5" y="97">任务阶段编排</text>
+      <text class="s2 c" x="117.5" y="118">双臂与多阶段时序</text>
+      <rect class="box acc" x="219" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="308.5" y="97">主动腕部视角</text>
+      <text class="s2 c" x="308.5" y="118">无碰撞近景观测位姿</text>
+      <rect class="box acc" x="410" y="62" width="180" height="80" rx="9"/>
+      <text class="t2 c" x="500" y="97">抓取族选择</text>
+      <text class="s2 c" x="500" y="118">侧抓与颈部捏取切换</text>
+      <rect class="box acc" x="602" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="691.5" y="97">无碰撞避障弧线</text>
+      <text class="s2 c" x="691.5" y="118">自动绕过工位障碍物</text>
+      <rect class="box acc" x="793" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="882.5" y="97">视觉后置校验</text>
+      <text class="s2 c" x="882.5" y="118">分阶段闭环确认</text>
+
+      <line class="ax" x1="200" y1="170" x2="200" y2="188" style="stroke-width:2"/>
+      <line class="ax" x1="500" y1="170" x2="500" y2="188" style="stroke-width:2"/>
+      <line class="ax" x1="800" y1="170" x2="800" y2="188" style="stroke-width:2"/>
+      <rect class="iface" x="1" y="188" width="998" height="40" rx="20"/>
+      <text class="iface-t c" x="500" y="212.5">硬件抽象接口与标定层</text>
+      <line class="ax" x1="200" y1="228" x2="200" y2="246" style="stroke-width:2"/>
+      <line class="ax" x1="500" y1="228" x2="500" y2="246" style="stroke-width:2"/>
+      <line class="ax" x1="800" y1="228" x2="800" y2="246" style="stroke-width:2"/>
+
+      <rect class="layer-lo" x="1" y="246" width="998" height="152" rx="14"/>
+      <text class="k" x="28" y="280">真机本地快速重新标定</text>
+      <text class="s e" x="972" y="280">上机短时本地扫描校准</text>
+      <rect class="box" x="28" y="298" width="306" height="76" rx="9"/>
+      <text class="t2 c" x="181" y="331">相机与工位坐标系</text>
+      <text class="s2 c" x="181" y="352">外参、手眼标定与桌面平面</text>
+      <rect class="box" x="347" y="298" width="306" height="76" rx="9"/>
+      <text class="t2 c" x="500" y="331">机械臂速度与伺服延迟</text>
+      <text class="s2 c" x="500" y="352">关节跟踪响应与速度上限</text>
+      <rect class="box" x="666" y="298" width="306" height="76" rx="9"/>
+      <text class="t2 c" x="819" y="331">毫米级接触阈值</text>
+      <text class="s2 c" x="819" y="352">夹爪零偏、插深与释放高度</text>
+    </svg>
+    <svg class="dg narrow" viewBox="0 0 380 654" role="img" aria-labelledby="d4n-t">
+      <title id="d4n-t">双层 Sim-to-Real 迁移架构：上层逻辑直接迁移，下层物理参数本地标定。</title>
+      <rect class="layer-up" x="1" y="1" width="378" height="348" rx="14"/>
+      <text class="k ka" x="20" y="30">直接迁移 · 无需重写代码</text>
+      <rect class="box acc" x="20" y="48" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="70">任务阶段编排</text><text class="s2" x="36" y="87">双臂与多阶段执行顺序</text>
+      <rect class="box acc" x="20" y="106" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="128">主动腕部视角</text><text class="s2" x="36" y="145">无碰撞近景观测位姿</text>
+      <rect class="box acc" x="20" y="164" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="186">抓取族选择</text><text class="s2" x="36" y="203">侧抓与颈部捏取切换</text>
+      <rect class="box acc" x="20" y="222" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="244">无碰撞避障弧线</text><text class="s2" x="36" y="261">自动绕过工位障碍物</text>
+      <rect class="box acc" x="20" y="280" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="302">视觉后置校验</text><text class="s2" x="36" y="319">分阶段闭环确认</text>
+      <rect class="iface" x="1" y="366" width="378" height="36" rx="18"/>
+      <text class="iface-t c" x="190" y="388.5" style="font-size:11px">硬件抽象接口与标定层</text>
+      <rect class="layer-lo" x="1" y="418" width="378" height="234" rx="14"/>
+      <text class="k" x="20" y="448">真机本地快速重新标定</text>
+      <rect class="box" x="20" y="466" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="488">相机与工位坐标系</text><text class="s2" x="36" y="505">外参、手眼标定与桌面平面</text>
+      <rect class="box" x="20" y="524" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="546">机械臂速度与伺服延迟</text><text class="s2" x="36" y="563">关节跟踪响应与速度上限</text>
+      <rect class="box" x="20" y="582" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="604">毫米级接触阈值</text><text class="s2" x="36" y="621">夹爪零偏、插深与释放高度</text>
+    </svg>
+  </figure>
+
+  <div class="case" aria-labelledby="fast-h">
+    <div class="fig-h"><h3 id="fast-h">真机案例：精密紧固件装配</h3><small>单臂 · UR12e · 三路 RGB 相机</small></div>
+    <div class="prose">
+      <p>同样的双层架构应用于 UR12e 机械臂与平行夹爪的精密工业紧固件装配：由两路侧方三脚架相机与一路腕部 RGB 相机观测，视觉感知定位治具与紧固件，随后标定几何、解析逆运动学与带条件检查的闭环规划器依次完成抓取、搬运、对准与压装。</p>
+      <p>仿真工位与 UR12e 真实工位共享同一套上层程序，仅下层本地标定参数不同。在配套的仿真自标定评测中（140 组带侧相机外参扰动回合），基于 12 个工装特征点的多视角 PnP 自标定将中位相机误差由名义外参的 19.6&nbsp;mm / 1.83° 降至 1.2&nbsp;mm / 0.11°，工装定位中位误差控制在 0.14&nbsp;mm 以内；24 组仿真评估全部实现零保护性停机、零关节限位触发。</p>
+    </div>
+    <div class="s2r-stack feature">
+      <figure class="s2r-main"><div class="vhead"><span>真实硬件 · UR12e 物理工位</span><span class="sc">1× 原速</span></div><video src="assets/sim2real/fastener_real.mp4" muted playsinline controls preload="metadata" aria-label="UR12e 真机精密紧固件装配（1 倍原速），画面含左、右、腕部与对应仿真小窗"></video></figure>
+    </div>
+    <div class="pairbar"><span>UR12e 真实工位（1× 原速）。右下角小窗为对应的仿真执行画面；真机运行同一套上层程序，仅本地外参与接触阈值重新标定。本演示由团队成员在机器人黑客松中沿用同一套 Leap OS 流程完成硬件概念验证（PoC），体现了该方案在真实硬件上的快速复现与落地能力。</span></div>
+  </div>
+
+  <div class="case" aria-labelledby="slots-h">
+    <div class="fig-h"><h3 id="slots-h">物流落地示例：双臂纸箱打包</h3><small>物流场景 · 智能体演进技能</small></div>
+    <div class="prose">
+      <p>同一套离线 Robot-Use Agent 流程可直接落地到高频物流打包场景（如双臂快递纸箱折盖合箱）。无需针对每种箱型手工编写脆弱轨迹，智能体将打包拆解为可复用技能——基于 RGB 视觉定位纸箱几何与翻盖状态，双臂协同先向内折合两侧小盖，再由一臂按压固定远端大盖、另一臂扫折近端大盖完成合箱——并在仿真中自主演进接近弧线与接触裕度。演进完成后，编译出的技能可在物流工位高速、低成本运行，仅需简短本地标定即可部署到不同仓配产线。</p>
+    </div>
+  </div>
+
+  <aside class="note roadmap" aria-labelledby="hw-h">
+    <span class="badge-m">硬件验证范围 · LEAP OS</span>
+    <p id="hw-h"><b>真机验证范围。</b>本报告的真实硬件演示为上述 UR12e 精密紧固件装配黑客松概念验证（PoC）；包括物流打包在内的更多双臂真机基准评测将在 Leap OS 正式版路线图中陆续推出。</p>
+  </aside>
+</section>
+
+<!-- 07 OPEN FRONTIERS -->
+<section class="sec" id="limits" aria-labelledby="lim-h">
+  <span class="kicker">07 · 能力边界与开放前沿</span>
+  <h2 id="lim-h">已知局限与三大开放前沿</h2>
+  <div class="prose">
+    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了离线技能演进架构。当前在密集杂乱与超长程任务上表现仍不均衡（例如 <i>Organize Table</i> 70.2 分 / 21.1% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分），迈向更开放的真实场景仍有三大核心前沿。</p>
+  </div>
+  <div class="limits" style="margin-top:32px">
+    <ol>
+      <li><span><b>动态人机共融环境下的瞬时响应。</b>当前编译程序面向结构化工位，通过条件检查与恢复分支处理异常。当环境在运动中途发生突变——例如人员伸手进入工作区或容器被实时移动——需要将可中断的底层条件反射与选择性在线重规划深度结合。</span></li>
+      <li><span><b>多智能体与多机系统的异步协同。</b>单程序内的确定性工作空间锁足以协调单台双臂工位，但面向开放多机器人团队与人机协作，还需要更高层的协同机制，使独立运行的策略在局部可观测条件下共享状态并异步协商。</span></li>
+      <li><span><b>大规模技能组合与操作系统架构。</b>从数十项任务扩展至数百项任务时，核心系统挑战在于模块化原语、仲裁相互竞争的守护条件，以及验证新加入的行为不会与既有技能冲突或导致退化——将通用物理智能推进为机器人操作系统设计前沿。</span></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Leap OS Preview · 中文版（<a href="./" lang="en">English Version</a>）</p>
+    <p>评测说明：基于 RoboDojo-Sim Verified (v1.1) 评测器覆盖四大核心套件 34 项任务 / 46 组配置（均值 90.79；套件均完全成功率 86.4%）。参考基线核对自 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a>（2026 年 12 月）：Era0、WorldScape-R²SI、SOLVE*、Mibot-RUA* 与 HexaShell*。离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</p>
+  </div>
+</footer>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<script>
+(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hero = document.getElementById('herovid');
+  if (hero) { if (reduce) { hero.pause(); hero.removeAttribute('autoplay'); } else { hero.play().catch(() => {}); } }
+
+  document.querySelectorAll('[data-play]').forEach(btn => {
+    const pair = btn.closest('.pairbar').previousElementSibling;
+    btn.addEventListener('click', () => {
+      pair.querySelectorAll('video').forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+    });
+  });
+
+  /* tooltip */
+  const tip = document.getElementById('tip');
+  function place(x, y) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = x + 14, top = y - h - 10;
+    if (left + w > window.innerWidth - 8) left = Math.max(8, x - w - 14);
+    if (top < 8) top = y + 16;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function show(el, x, y) { tip.textContent = el.dataset.tip; tip.hidden = false; place(x, y); }
+  document.addEventListener('pointerover', e => { const el = e.target.closest('[data-tip]'); if (el) show(el, e.clientX, e.clientY); });
+  document.addEventListener('pointermove', e => { if (!tip.hidden) place(e.clientX, e.clientY); });
+  document.addEventListener('pointerout', e => { if (e.target.closest('[data-tip]')) tip.hidden = true; });
+  document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); } });
+  document.addEventListener('focusout', () => { tip.hidden = true; });
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  /* 4-suite comparison chart (34 tasks / 46 configs) */
+  const PROG = [
+    ['WorldScape-R²SI', 'Manifold AI · 合规 Agent', 45.93, 37.31, 'ext'],
+    ['Era0', 'RobotEra · 公开最强 VLA', 49.75, 43.44, 'ext'],
+    ['SOLVE*', 'NVIDIA · Agent*', 79.50, 74.96, 'ext'],
+    ['Mibot-RUA*', '小米机器人 · Agent*', 83.95, 79.33, 'ext'],
+    ['HexaShell*', 'HexaFuture · 最高公开 Agent*', 89.80, 87.52, 'ext'],
+    ['Leap OS Preview（本方案）', 'RoboDojo-Sim Verified (v1.1) · 34 项任务', 90.79, 86.43, ''],
+  ];
+  const REF = 89.80;
+  const prog = document.getElementById('prog');
+  const ticks = '<div class="ticks"><span style="left:0">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100</span></div>';
+  prog.innerHTML =
+    `<li class="hrow refrow" aria-hidden="true"><div class="lab"></div><div class="track"><span class="reflab">最高公开项 (HexaShell*) · 89.80</span><span class="ref" style="left:${REF}%;top:auto;bottom:-6px;height:8px"></span></div><div class="val"></div></li>` +
+    PROG.map(([n, s, sc, sr, cls]) => `<li class="hrow"><div class="lab">${esc(n)}<small>${esc(s)}</small></div>
+      <div class="track" aria-hidden="true"><span class="ref" style="left:${REF}%"></span><div class="fill ${cls}" style="width:${sc}%" data-tip="${esc(n)}：平均分 ${sc.toFixed(2)}，完全成功率 ${sr.toFixed(1)}%"></div></div>
+      <div class="val">${sc.toFixed(2)}<small>${sr.toFixed(1)}%</small></div></li>`).join('') +
+    `<li class="hrow axisrow" aria-hidden="true"><div class="lab"></div><div class="track">${ticks}</div><div class="val"></div></li>`;
+
+  /* category chart (34 tasks across 4 suites, exact match with D) */
+  const CAT_LABELS = {
+    'All': '全部',
+    'Precision': '精细操作',
+    'Memory': '记忆任务',
+    'Long-Horizon': '长程多阶段',
+    'Generalization': '泛化任务'
+  };
+  const CATS = [['Memory', 6, 94.7, 94.2], ['Precision', 8, 94.0, 93.1], ['Long-Horizon', 8, 89.9, 78.3], ['Generalization', 12, 84.5, 80.1]];
+  document.getElementById('cats').innerHTML = CATS.map(([c, n, s, sr]) => `<li class="hrow"><div class="lab">${CAT_LABELS[c]}<small>${c} · ${n} 项任务</small></div>
+      <div class="track" aria-hidden="true"><div class="fill" style="width:${s}%" data-tip="${CAT_LABELS[c]} (${c})：平均分 ${s.toFixed(1)}，完全成功率 ${sr.toFixed(1)}%"></div></div>
+      <div class="val">${s.toFixed(1)}<small>${sr.toFixed(1)}%</small></div></li>`).join('') +
+    `<li class="hrow axisrow" aria-hidden="true"><div class="lab"></div><div class="track">${ticks}</div><div class="val"></div></li>`;
+
+  /* 46-configuration explorer: [task, suite, random?, score, success %] */
+  const D = [
+    ['Stack Bowls','Generalization',0,98.9,98.7],['Stack Bowls','Generalization',1,89.4,88.0],
+    ['Push T','Generalization',0,92.0,92.0],['Push T','Generalization',1,93.3,93.3],
+    ['Pack Objects into Box','Generalization',0,72.8,57.3],['Pack Objects into Box','Generalization',1,55.6,32.0],
+    ['Fold Clothes','Generalization',0,94.7,93.3],['Fold Clothes','Generalization',1,89.3,86.7],
+    ['Hang Mugs','Generalization',0,90.5,85.3],['Hang Mugs','Generalization',1,78.7,66.7],
+    ['Sweep Blocks','Generalization',0,49.3,49.3],['Sweep Blocks','Generalization',1,41.3,41.3],
+    ['Pour Liquid into Cup','Generalization',0,98.7,98.7],['Pour Liquid into Cup','Generalization',1,97.3,97.3],
+    ['Make Toast','Generalization',0,81.0,68.0],['Make Toast','Generalization',1,83.0,78.7],
+    ['Arrange Largest Number','Generalization',0,100.0,100.0],['Arrange Largest Number','Generalization',1,91.9,89.3],
+    ['Sort Nesting Dolls by Size','Generalization',0,90.7,90.7],['Sort Nesting Dolls by Size','Generalization',1,84.0,84.0],
+    ['Store Laptop & Headphones','Generalization',0,85.3,77.3],['Store Laptop & Headphones','Generalization',1,74.7,60.0],
+    ['Stack Blocks','Generalization',0,100.0,100.0],['Stack Blocks','Generalization',1,95.5,94.7],
+    ['Fasten Screws','Precision',0,96.7,93.3],['Insert Tubes','Precision',0,99.6,99.3],
+    ['Plug in Charger','Precision',0,98.7,98.7],['Pour Balls into Vase','Precision',0,80.7,80.7],
+    ['Play Xylophone','Precision',0,92.7,92.7],['Deposit Coin','Precision',0,89.2,86.7],
+    ['Insert Key','Precision',0,96.0,95.3],['Build Tower','Precision',0,98.4,98.0],
+    ['Put Bottles into Dustbin','Long-Horizon',0,92.4,88.0],['Play Tic-Tac-Toe','Long-Horizon',0,100.0,100.0],
+    ['Classify Objects','Long-Horizon',0,94.7,92.0],['Fill Pen Holder','Long-Horizon',0,80.5,62.0],
+    ['Fill Egg Holder','Long-Horizon',0,88.1,76.0],['Organize Table','Long-Horizon',0,70.2,21.1],
+    ['Play Stacking Toy','Long-Horizon',0,94.3,88.0],['Make Kong','Long-Horizon',0,99.3,99.3],
+    ['Cover Blocks','Memory',0,100.0,100.0],['Match & Pick from Conveyor','Memory',0,88.7,88.7],
+    ['Swap T','Memory',0,99.3,99.3],['Press by Number','Memory',0,100.0,100.0],
+    ['Imitate Sorting Sequence','Memory',0,85.6,82.7],['Swap Blocks','Memory',0,94.7,94.7],
+  ];
+  const TOP = 16;
+  let cat = 'All', sort = 'score', open = false;
+  const board = document.getElementById('board'), more = document.getElementById('more'), count = document.getElementById('count');
+  function mkBtn(parent, label, pressed, onClick) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', pressed);
+    b.addEventListener('click', () => { parent.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onClick(); });
+    parent.appendChild(b);
+  }
+  const filt = document.getElementById('catfilter'), sorter = document.getElementById('sorter');
+  ['All', 'Precision', 'Memory', 'Long-Horizon', 'Generalization'].forEach(c => mkBtn(filt, CAT_LABELS[c], c === cat, () => { cat = c; open = false; render(); }));
+  [['score', '按得分'], ['success', '按成功率'], ['az', 'A–Z']].forEach(([k, l]) => mkBtn(sorter, l, k === sort, () => { sort = k; render(); }));
+  function render() {
+    const rows = D.filter(r => cat === 'All' || r[1] === cat).slice().sort((a, b) => {
+      if (sort === 'az') return a[0].localeCompare(b[0]) || a[2] - b[2];
+      const k = sort === 'score' ? 3 : 4, j = sort === 'score' ? 4 : 3;
+      return (b[k] - a[k]) || (b[j] - a[j]) || a[0].localeCompare(b[0]) || a[2] - b[2];
+    });
+    const shown = open ? rows : rows.slice(0, TOP);
+    board.innerHTML = shown.map((r, i) => {
+      const mode = r[2] ? '（随机模式）' : '';
+      return `<li><span class="rk">${String(i + 1).padStart(2, '0')}</span>
+        <span class="nm">${esc(r[0])}${r[2] ? '<span class="rpill">随机</span>' : ''}<small>${CAT_LABELS[r[1]]} · ${r[1]}</small></span>
+        <span class="mini" data-tip="${esc(r[0])}${mode}：得分 ${r[3].toFixed(1)}，完全成功率 ${r[4].toFixed(1)}%" aria-hidden="true"><i style="width:${r[3]}%"></i></span>
+        <span class="sc">${r[3].toFixed(1)}<small>${r[4].toFixed(1)}%</small></span></li>`;
+    }).join('');
+    count.textContent = `当前显示 ${shown.length} / ${rows.length} 组配置 · 得分与完全成功率`;
+    if (rows.length <= TOP) { more.hidden = true; }
+    else {
+      more.hidden = false;
+      more.textContent = open ? '收起列表 ▴' : `展开全部 ${rows.length} 组配置 ▾`;
+      more.setAttribute('aria-expanded', open);
+    }
+  }
+  more.addEventListener('click', () => {
+    open = !open; render();
+    if (!open) board.scrollIntoView({block: 'nearest'});
+  });
+  render();
+})();
+</script>
+</body>
+</html>

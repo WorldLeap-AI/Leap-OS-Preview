@@ -1,0 +1,38 @@
+"""Leap OS Preview public page on kt4 (0.0.0.0:18092). Serves index.html at /, zh.html at /zh, css2, and assets/*.mp4."""
+import os
+from flask import Flask, abort, redirect, send_from_directory
+
+SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site")
+FILES = {"index.html": "text/html", "zh.html": "text/html", "css2": "text/css"}
+for root, _, names in os.walk(os.path.join(SITE, "assets"), followlinks=True):
+    for n in names:
+        if n.endswith(".mp4"):
+            FILES[os.path.relpath(os.path.join(root, n), SITE)] = "video/mp4"
+
+app = Flask(__name__, static_folder=None)
+
+
+@app.get("/")
+def index():
+    return send_from_directory(SITE, "index.html", mimetype="text/html", max_age=0)
+
+
+@app.get("/zh")
+def index_zh():
+    return send_from_directory(SITE, "zh.html", mimetype="text/html", max_age=0)
+
+
+@app.get("/<path:name>")
+def files(name):
+    if name in ("index.html", "antigravity_version/antigravity_final.html"):
+        return redirect("/", code=301)
+    if name not in FILES:
+        abort(404)
+    return send_from_directory(SITE, name, mimetype=FILES[name], max_age=0)
+
+
+@app.after_request
+def headers(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp

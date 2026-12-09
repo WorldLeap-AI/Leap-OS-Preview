@@ -87,6 +87,7 @@ figcaption a{color:var(--accent);font-weight:500;white-space:nowrap}
 .sec h2{font:600 clamp(26px,3.2vw,38px)/1.24 var(--display);letter-spacing:-.015em;margin:10px 0 0;max-width:none}
 .prose{width:100%;max-width:none;display:grid;gap:16px;margin-top:22px;font-size:16.5px;line-height:1.8;color:var(--sub)}
 .prose b{color:var(--ink);font-weight:600}
+.prose a{color:var(--accent);font-weight:500}
 h3{font:600 22px/1.3 var(--display);margin:0;letter-spacing:-.01em}
 figure{margin:0}
 .fig{margin-top:40px}
@@ -381,7 +382,7 @@ footer p + p{margin-top:8px}
       <a href="#results">基准第一</a>
       <a href="#sim2real">真机迁移</a>
       <a href="#workflow">方法与 RL 对照</a>
-      <a href="#limits">开放前沿</a>
+      <a href="#limits">局限与展望</a>
       <a class="langsw" href="./" lang="en" title="Switch to English">EN</a>
     </nav>
   </div>
@@ -709,7 +710,7 @@ footer p + p{margin-top:8px}
   <div class="case" aria-labelledby="fast-h">
     <div class="fig-h"><h3 id="fast-h">真机验证：UR12e 精密紧固件装配与自标定精度</h3><small>单臂 · UR12e · 三路 RGB 相机 · 同一上层代码</small></div>
     <div class="prose">
-      <p>上述双层架构已在 UR12e 机械臂与平行夹爪的工业紧固件装配工位完成硬件概念验证（PoC，实拍视频见首屏左卡）：由两路侧方三脚架相机与一路腕部 RGB 相机观测，视觉感知定位治具与紧固件，随后标定几何、解析逆运动学与带守护检查的闭环规划器依次完成抓取、搬运、对准与压装。</p>
+      <p>上述双层架构已在 UR12e 机械臂与平行夹爪的工业紧固件装配工位完成真机验证（<a href="#ur12e-demo" data-jump-play>视频</a>）：由两路侧方三脚架相机与一路腕部 RGB 相机观测，视觉感知定位治具与紧固件，随后标定几何、解析逆运动学与带守护检查的闭环规划器依次完成抓取、搬运、对准与压装。</p>
       <p>仿真工位与 UR12e 物理工位<b>共享同一套上层程序</b>，仅下层本地标定参数不同。该演示由团队成员在机器人黑客松中沿用同一套 Leap OS 流程快速构建，验证了代码技能架构在真实硬件上的敏捷复现能力。</p>
     </div>
     <ul class="strip" style="margin-top:12px;padding-block:20px" aria-label="UR12e 工位多视角 PnP 自标定与评估指标">
@@ -729,7 +730,7 @@ footer p + p{margin-top:8px}
 
   <aside class="note roadmap" aria-labelledby="hw-h">
     <span class="badge-m">硬件验证范围 · LEAP OS</span>
-    <p id="hw-h"><b>真机验证范围。</b>本报告的真实硬件演示为上述 UR12e 精密紧固件装配黑客松概念验证（PoC）；包括双臂物流打包在内的更多真机基准评测将在 Leap OS 正式版路线图中陆续推出。</p>
+    <p id="hw-h"><b>真机验证范围。</b>本报告的真实硬件演示为上述黑客松快速构建的 UR12e 精密紧固件装配工位验证；包括双臂物流打包在内的更多真机基准评测将在 Leap OS 正式版路线图中陆续推出。</p>
   </aside>
 </section>
 
@@ -1035,18 +1036,18 @@ footer p + p{margin-top:8px}
   </div>
 </section>
 
-<!-- 05 OPEN FRONTIERS -->
+<!-- 05 LIMITATIONS & FUTURE DIRECTIONS -->
 <section class="sec" id="limits" aria-labelledby="lim-h">
-  <span class="kicker">05 · 能力边界与开放前沿</span>
-  <h2 id="lim-h">已知局限与三大开放前沿</h2>
+  <span class="kicker">05 · 能力边界与未来展望</span>
+  <h2 id="lim-h">当前局限与三大演进方向</h2>
   <div class="prose">
-    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了代码空间的离线技能演进架构。当前在密集杂乱与超长程任务上表现仍不均衡（例如 <i>Organize Table</i> 71.5 分 / 24.0% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分），迈向更开放的真实场景仍有三大核心前沿。</p>
+    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了代码空间的离线技能演进架构。目前系统在密集杂乱与超长程任务上仍有提升空间（例如 <i>Organize Table</i> 71.5 分 / 24.0% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分）；面向更复杂的非结构化真实场景，后续演进将重点围绕以下三个方向展开。</p>
   </div>
   <div class="limits">
     <ol>
       <li><span><b>动态人机共融环境下的瞬时响应。</b>当前编译程序面向结构化工位，通过条件检查与恢复分支处理异常。当环境在运动中途发生突变——例如人员伸手进入工作区或容器被实时移动——需要将可中断的底层条件反射与选择性在线重规划深度结合。</span></li>
       <li><span><b>多智能体与多机系统的异步协同。</b>单程序内的确定性工作空间锁足以协调单台双臂工位，但面向开放多机器人团队与人机协作，还需要更高层的协同机制，使独立运行的策略在局部可观测条件下共享状态并异步协商。</span></li>
-      <li><span><b>大规模技能组合与操作系统架构。</b>从数十项任务扩展至数百项任务时，核心系统挑战在于对操作原语进行模块化抽象、仲裁相互冲突的守护条件，以及验证新加入的行为不会与既有技能冲突或导致退化——这也使通用物理智能演进为机器人操作系统设计的新前沿。</span></li>
+      <li><span><b>大规模技能组合与操作系统架构。</b>从数十项任务扩展至数百项任务时，核心系统挑战在于对操作原语进行模块化抽象、仲裁相互冲突的守护条件，以及验证新加入的行为不会与既有技能冲突或导致退化——这也使通用具身智能进一步走向机器人操作系统层面的架构设计问题。</span></li>
     </ol>
   </div>
 </section>

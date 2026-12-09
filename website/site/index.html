@@ -85,6 +85,7 @@ figcaption a{color:var(--accent);font-weight:500;white-space:nowrap}
 .sec h2{font:400 clamp(30px,3.6vw,44px)/1.14 var(--display);letter-spacing:-.02em;margin:12px 0 0;max-width:none}
 .prose{width:100%;max-width:none;display:grid;gap:16px;margin-top:22px;font-size:17px;line-height:1.7;color:var(--sub)}
 .prose b{color:var(--ink);font-weight:600}
+.prose a{color:var(--accent);font-weight:500}
 h3{font:400 24px/1.25 var(--display);margin:0;letter-spacing:-.01em}
 figure{margin:0}
 .fig{margin-top:42px}
@@ -708,7 +709,7 @@ footer p + p{margin-top:8px}
   <div class="case" aria-labelledby="fast-h">
     <div class="fig-h"><h3 id="fast-h">Hardware validation: UR12e precision fastener assembly &amp; PnP self-calibration</h3><small>SINGLE ARM · UR12E · THREE RGB CAMERAS · SHARED UPPER-LAYER CODE</small></div>
     <div class="prose">
-      <p>This two-layer separation is validated on a physical UR12e workcell with a parallel-jaw gripper and three RGB cameras (two on side tripods and one on the wrist; live footage featured in the Hero left card). Perception localizes the fixture and fasteners; calibrated geometry, analytical inverse kinematics, and a guarded closed-loop planner then grasp, transport, align, and seat each part.</p>
+      <p>This two-layer separation is validated on a physical UR12e workcell with a parallel-jaw gripper and three RGB cameras (two on side tripods and one on the wrist; <a href="#ur12e-demo" data-jump-play>video</a>). Perception localizes the fixture and fasteners; calibrated geometry, analytical inverse kinematics, and a guarded closed-loop planner then grasp, transport, align, and seat each part.</p>
       <p>Simulation and the physical UR12e station <b>run the exact same upper-layer program</b> while only local calibration parameters differ. Built by a team member applying the Leap OS workflow in a robotics hackathon, the cell demonstrates rapid reproducibility and real-hardware deployment.</p>
     </div>
     <ul class="strip" style="margin-top:12px;padding-block:20px" aria-label="UR12e multi-view PnP self-calibration and evaluation metrics">

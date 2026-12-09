@@ -1055,7 +1055,7 @@ footer p + p{margin-top:8px}
       <p>Between simulation and the physical UR12e cell, the upper-layer program stays shared while only local calibration changes. In a supporting simulation calibration study across 140 episodes with perturbed side cameras, multi-view Perspective-n-Point self-calibration over 12 fixture landmarks reduced median camera error from 19.6&nbsp;mm / 1.83° (nominal extrinsics) to 1.2&nbsp;mm / 0.11°, localizing the fixture within 0.14&nbsp;mm median error; all 24 simulated evaluation episodes ran with zero protective stops and zero joint-limit violations.</p>
     </div>
     <div class="s2r-stack feature">
-      <figure class="s2r-main"><div class="vhead"><span>Physical hardware · UR12e real cell</span><span class="sc">1× real-time</span></div><video src="assets/sim2real/fastener_real.mp4" muted playsinline controls preload="metadata" aria-label="Precision fastener assembly on the physical UR12e workcell in real time, with left, right, wrist, and matching simulation insets"></video></figure>
+      <figure class="s2r-main"><div class="vhead"><span>Physical hardware · UR12e real cell</span><span class="sc">1× real-time</span></div><video src="assets/sim2real/fastener_real.mp4" poster="assets/sim2real/fastener_real.jpg" muted loop playsinline controls preload="metadata" aria-label="Precision fastener assembly on the physical UR12e workcell in real time, with left, right, wrist, and matching simulation insets"></video></figure>
     </div>
     <div class="pairbar"><span>Physical UR12e workcell (1× real-time). The lower-right inset shows the matching simulated rollout; the physical cell runs the same upper-layer program with locally calibrated extrinsics and thresholds. Built by a team member applying the same Leap OS workflow as a hardware proof-of-concept in a robotics hackathon, demonstrating rapid reproducibility and real-hardware deployment.</span></div>
   </div>
@@ -1111,6 +1111,22 @@ footer p + p{margin-top:8px}
     btn.addEventListener('click', () => {
       pair.querySelectorAll('video').forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
     });
+  });
+
+  document.querySelectorAll('.s2r-main').forEach(fig => {
+    const v = fig.querySelector('video');
+    if (!v) return;
+    let manualPause = false;
+    v.addEventListener('pause', () => { if (!v.ended) manualPause = true; });
+    v.addEventListener('play', () => { manualPause = false; });
+    const startPlay = () => {
+      if (v.paused && !manualPause) {
+        if (v.ended) v.currentTime = 0;
+        v.play().catch(() => {});
+      }
+    };
+    fig.addEventListener('mouseenter', () => { manualPause = false; startPlay(); });
+    fig.addEventListener('mousemove', startPlay);
   });
 
   /* tooltip */

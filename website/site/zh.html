@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Leap OS Preview — 面向通用操作的自进化 Robot-Use Agent</title>
-<meta name="description" content="Leap OS Preview：自进化 Robot-Use Agent (RUA) 在离线阶段自主编写、验证并组合可执行操作技能，实现高速低成本执行。在 RoboDojo-Sim 四大套件全部 34 项双臂任务上取得 90.91 平均分（完全成功率 86.6%）。">
+<meta name="description" content="Leap OS Preview：超越在线大模型“边做边等”与黑盒强化学习盲目试错，在显式代码空间实现具身策略自进化。RoboDojo-Sim 四大套件 34 项双臂任务取得 90.91 平均分（公开榜第一），同一套上层程序零重训直迁 UR12e 真机。">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./css2">
 <style>
 @font-face{font-family:"DisplayDigits";font-weight:100 900;src:local("Times New Roman"),local("Times"),url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format("woff2");unicode-range:U+0030-0039}
 :root{
   --paper:#f5f4ef; --surface:#fbfaf7; --panel:#ecebe2; --ink:#172f29; --sub:#4a5d53; --muted:#66776d; --line:#d6dbd0;
-  --accent:#2b6550; --accent-soft:#e3ece1; --bar-ext:#98a59c; --down:#c2622d;
+  --accent:#2b6550; --accent-soft:#e3ece1; --bar-ext:#98a59c; --down:#c2622d; --down-soft:#f6ebe3;
   --s1:#2b6550; --s2:#c2622d;
   --display:"DisplayDigits","Baskervville","Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
   --body:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
@@ -19,11 +19,11 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#111a17; --surface:#16211d; --panel:#192621; --ink:#e2ebe3; --sub:#a9bab0; --muted:#879a8f; --line:#2c3d36;
-  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e;
+  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e; --down-soft:#2a1f18;
   --s1:#43a878; --s2:#d9702e; color-scheme:dark}}
 :root[data-theme="dark"]{
   --paper:#111a17; --surface:#16211d; --panel:#192621; --ink:#e2ebe3; --sub:#a9bab0; --muted:#879a8f; --line:#2c3d36;
-  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e;
+  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e; --down-soft:#2a1f18;
   --s1:#43a878; --s2:#d9702e; color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -51,25 +51,37 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper
 .secnav a.langsw{font:500 12px var(--mono);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft);border-radius:999px;padding:3px 11px;margin-left:4px}
 .secnav a.langsw:hover{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr);gap:52px;align-items:center;padding-block:48px 40px}
-h1{font:600 clamp(30px,4.1vw,48px)/1.24 var(--display);letter-spacing:-.02em;margin:0 0 22px}
+/* hero + dual showcase */
+.hero{padding-block:44px 32px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px/1.4 var(--body);letter-spacing:.04em;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));border-radius:999px;padding:4px 13px;margin-bottom:16px}
+h1{font:600 clamp(30px,4.2vw,48px)/1.22 var(--display);letter-spacing:-.02em;margin:0 0 20px;text-wrap:pretty}
 h1 em{font-style:italic;font-weight:400;color:var(--accent)}
-.lede{font-size:17px;line-height:1.75;color:var(--sub);max-width:none}
+.lede-grid{display:grid;gap:14px;max-width:920px}
+.lede{font-size:17px;line-height:1.78;color:var(--sub)}
 .lede b{color:var(--ink);font-weight:600}
-.lede + .lede{margin-top:14px}
-.monitor{margin:0;background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:12px}
-.monitor video{display:block;width:100%;aspect-ratio:640/720;background:#0d1512;border-radius:8px;object-fit:contain}
-figcaption{font-size:13px;color:var(--muted);padding-top:10px;line-height:1.6}
+.lede mark{background:var(--accent-soft);color:var(--ink);font-weight:600;padding:1px 6px;border-radius:4px}
 
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);padding-block:24px;margin:0;list-style:none;padding-inline:0}
-.metrics li{padding-inline:22px;border-left:1px solid var(--line);min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);padding-block:22px;margin:0;list-style:none;padding-inline:0}
+.metrics li{padding-inline:20px;border-left:1px solid var(--line);min-width:0}
 .metrics li:first-child{border-left:0;padding-left:0}
-.metrics b{display:block;font:500 40px/1.1 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.metrics span{display:block;font-size:13.5px;color:var(--sub);line-height:1.5;margin-top:6px}
+.metrics b{display:block;font:500 clamp(28px,3.3vw,35px)/1.12 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.metrics b.acc-num{color:var(--accent)}
+.metrics span{display:block;font-size:13.5px;color:var(--sub);line-height:1.52;margin-top:6px}
+
+.showcase{display:grid;grid-template-columns:minmax(0,1.925fr) minmax(0,1fr);gap:18px;margin-top:26px;padding-bottom:8px;align-items:stretch}
+.hero-card{margin:0;background:var(--surface);border:1px solid var(--line);padding:12px 12px 14px;border-radius:12px;min-width:0;display:flex;flex-direction:column}
+.hero-card.featured{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));border-top:3px solid var(--accent);box-shadow:0 6px 24px -16px rgba(23,47,41,.22)}
+.hero-card .vhead{padding-bottom:9px;align-items:center;white-space:nowrap}
+.vtag{display:inline-block;font:600 11px/1.4 var(--body);color:var(--paper);background:var(--accent);border-radius:999px;padding:1px 9px;margin-right:7px;vertical-align:1px}
+.vtag.sub{color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
+.hero-card.s2r-main video{display:block;width:100%;aspect-ratio:16/9;background:#0d1512;border-radius:8px;object-fit:contain}
+.hero-card.monitor video{display:block;width:100%;aspect-ratio:640/720;background:#0d1512;border-radius:8px;object-fit:contain}
+figcaption{font-size:13px;color:var(--muted);padding-top:10px;line-height:1.62}
+figcaption b{color:var(--ink);font-weight:600}
+figcaption a{color:var(--accent);font-weight:500;white-space:nowrap}
 
 /* sections */
-.sec{padding-block:76px 68px;border-bottom:1px solid var(--line)}
+.sec{padding-block:72px 66px;border-bottom:1px solid var(--line)}
 .sec:last-of-type{border-bottom:0}
 .kicker{display:block;font:500 12.5px var(--mono);letter-spacing:.08em;color:var(--accent)}
 .sec h2{font:600 clamp(26px,3.2vw,38px)/1.24 var(--display);letter-spacing:-.015em;margin:10px 0 0;max-width:none}
@@ -81,6 +93,28 @@ figure{margin:0}
 .fig-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:16px}
 .fig-h small{font:500 12.5px var(--body);letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--muted);text-wrap:balance}
 .fig figcaption{width:100%;max-width:none}
+
+/* 3-paradigm comparison matrix */
+.paradigms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:34px}
+.pcol{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--down);border-radius:12px;padding:18px 18px 20px;display:grid;gap:14px;align-content:start;min-width:0}
+.pcol.ours{background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface));border-color:color-mix(in srgb,var(--accent) 55%,var(--line));border-top:3px solid var(--accent)}
+.pcol-head{display:grid;gap:4px}
+.pcol-k{font:600 11.5px var(--mono);letter-spacing:.05em;color:var(--down)}
+.pcol.ours .pcol-k{color:var(--accent)}
+.pcol h3{font:600 18px/1.32 var(--display);color:var(--ink)}
+.pcol-sub{font-size:12.5px;color:var(--muted);line-height:1.45}
+.pstage{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 13px;display:grid;gap:5px}
+.pcol.ours .pstage.off{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));border-style:dashed}
+.pcol.ours .pstage.run{background:var(--surface);border-color:var(--accent)}
+.pstage-l{font:600 11px var(--body);letter-spacing:.03em;color:var(--muted)}
+.pcol.ours .pstage-l{color:var(--accent)}
+.pstage-flow{font-size:13.5px;line-height:1.55;color:var(--ink);font-weight:500}
+.pstage-note{font-size:12.5px;line-height:1.5;color:var(--sub)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.plist li{display:grid;grid-template-columns:1.25em minmax(0,1fr);gap:6px;font-size:13.5px;line-height:1.55;color:var(--sub);align-items:baseline}
+.plist .ic-no{color:var(--down);font-weight:700;font-family:var(--mono)}
+.plist .ic-ok{color:var(--accent);font-weight:700;font-family:var(--mono)}
+.plist b{color:var(--ink);font-weight:600}
 
 /* diagrams */
 svg.dg{display:block;width:100%;height:auto;overflow:visible}
@@ -142,9 +176,6 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 @media (max-width:820px){svg.dg.wide{display:none}svg.dg.narrow{display:block}}
 @media (max-width:600px){svg.dg.wide-l{display:none}svg.dg.narrow-l{display:block}}
 
-.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
-.paths svg{max-width:520px;margin-inline:auto}
-.econ svg{max-width:740px;margin-inline:auto}
 .timing svg .k{font-size:12.5px}
 .timing svg .s2{font-size:13.5px}
 .timing svg .t2{font-size:15px}
@@ -167,7 +198,7 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .dg .lib-t{font:600 12.5px var(--body);fill:var(--paper)}
 
 /* contributions */
-.contrib-box{margin-top:48px;padding:26px 26px 28px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));border-left:4px solid var(--accent);background:var(--accent-soft)}
+.contrib-box{margin-top:40px;padding:26px 26px 28px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));border-left:4px solid var(--accent);background:var(--accent-soft)}
 .contrib-head{margin-bottom:18px}
 .contrib-head .kicker{margin-bottom:4px}
 .contrib-head h3{font:600 clamp(21px,2.3vw,26px)/1.28 var(--display);letter-spacing:-.01em;color:var(--ink)}
@@ -181,7 +212,7 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .card p b{color:var(--ink);font-weight:600}
 
 /* video pairs */
-.case{margin-top:52px;display:grid;gap:18px}
+.case{margin-top:48px;display:grid;gap:18px}
 .case .prose{margin-top:0}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pair figure{min-width:0}
@@ -191,11 +222,11 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .vhead .sc.win{color:var(--accent)}
 .pairbar{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
 .pairbar span{flex:1 1 360px;min-width:0}
-.vbtn,.ctl button{font:500 12.5px var(--body);background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.vbtn,.ctl button{font:500 12.5px var(--body);background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
 .vbtn:hover,.ctl button:hover{border-color:var(--accent);color:var(--accent)}
 
 /* lab probes */
-.probes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px}
+.probes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:36px}
 .probe{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-width:0}
 .probe .art{background:var(--panel);padding:18px 20px 12px;border-bottom:1px solid var(--line)}
 .probe .art svg{max-width:340px;margin-inline:auto}
@@ -203,13 +234,13 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .probe h3{font:600 16px/1.4 var(--body)}
 .probe p{font-size:14.5px;line-height:1.68;color:var(--sub)}
 
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:24px;margin:44px 0 0;list-style:none;padding-inline:0}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:22px;margin:36px 0 0;list-style:none;padding-inline:0}
 .strip li{padding-inline:22px;border-left:1px solid var(--line);min-width:0}
 .strip li:first-child{border-left:0;padding-left:0}
-.strip b{display:block;font:500 36px/1.1 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.strip b{display:block;font:500 clamp(28px,3.2vw,34px)/1.12 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .strip span{display:block;font-size:13.5px;color:var(--sub);line-height:1.5;margin-top:6px}
 
-.note{margin-top:40px;width:100%;max-width:none;border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--panel);border-radius:0 12px 12px 0;padding:26px 30px 28px;display:grid;gap:14px}
+.note{margin-top:36px;width:100%;max-width:none;border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--panel);border-radius:0 12px 12px 0;padding:26px 30px 28px;display:grid;gap:14px}
 .note h3{font:600 16px var(--body)}
 .note p{font-size:15.5px;line-height:1.78;color:var(--sub)}
 .note p b{color:var(--ink);font-weight:600}
@@ -232,23 +263,6 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .roadmap .badge-m{flex:none;font:500 12px var(--mono);letter-spacing:.06em;color:var(--paper);background:var(--accent);border-radius:999px;padding:5px 12px}
 .roadmap p{flex:1 1 420px;min-width:0;font-size:15.5px;line-height:1.72;color:var(--sub)}
 
-/* sim-to-real case study */
-.s2r-stack{display:grid;gap:22px;min-width:0}
-.s2r-stack figure{min-width:0}
-.s2r-stack .vhead{flex-wrap:wrap}
-.s2r-stack video{display:block;width:100%;aspect-ratio:1440/270;background:#0d1512;border-radius:8px;object-fit:contain}
-.s2r-stack.feature{gap:14px}
-.s2r-stack.feature figure.s2r-main video{aspect-ratio:16/9;border-radius:8px}
-.s2r-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.slot{border:1.5px dashed var(--line);border-radius:12px;background:var(--surface);overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-width:0}
-.slot.live{border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-top:3px solid var(--accent)}
-.slot-vid{display:block;width:100%;aspect-ratio:16/9;background:#0d1512;object-fit:contain;border-bottom:1px solid var(--line)}
-.slot-media{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;padding:0 16px;border-bottom:1.5px dashed var(--line);background:repeating-linear-gradient(135deg,transparent 0 11px,color-mix(in srgb,var(--line) 55%,transparent) 11px 12px),var(--panel);font:500 12px var(--mono);letter-spacing:.05em;color:var(--muted);text-align:center}
-.slot-txt{padding:16px 20px 20px;display:grid;gap:6px;align-content:start}
-.slot-k{font:500 11.5px var(--mono);letter-spacing:.04em;color:var(--accent)}
-.slot h4{margin:0;font:600 16px/1.4 var(--body);color:var(--ink)}
-.slot p{font-size:14.5px;line-height:1.68;color:var(--sub)}
-
 /* bar charts */
 .hb{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .hrow{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr) 6.6em;gap:18px;align-items:center}
@@ -257,7 +271,6 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .track{position:relative;height:24px;border-left:1px solid var(--line)}
 .fill{position:absolute;left:0;top:3px;bottom:3px;background:var(--s1);border-radius:0 4px 4px 0;cursor:default}
 .fill.ext{background:var(--bar-ext)}
-.fill.e1{background:color-mix(in srgb,var(--s1) 45%,var(--paper))}.fill.e2{background:color-mix(in srgb,var(--s1) 62%,var(--paper))}.fill.e3{background:color-mix(in srgb,var(--s1) 80%,var(--paper))}
 .ref{position:absolute;top:-7px;bottom:-7px;width:0;border-left:2px solid var(--down);pointer-events:none;z-index:1}
 .hrow .val{font:500 14.5px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
 .hrow .val small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
@@ -268,9 +281,9 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .axisrow .ticks span{position:absolute;top:0;transform:translateX(-50%)}
 .axisrow .ticks span:first-child{transform:none}
 .axisrow .ticks span:last-child{transform:translateX(-100%)}
-.charts{display:grid;gap:56px;margin-top:40px}
+.charts{display:grid;gap:52px;margin-top:38px}
 .hb.cat .hrow{grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 5em}
-.belief{display:grid;gap:0;margin-top:-16px}
+.belief{display:grid;gap:0;margin-top:-12px}
 .belief .prose{margin-top:0}
 
 /* explorer */
@@ -290,16 +303,15 @@ svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
 .board .sc small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
 .boardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;font-size:13.5px;color:var(--muted)}
 
-/* offline + sim2real */
+/* panels & limits */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px 20px;min-width:0;display:grid;gap:12px;align-content:start}
 .panel h3{font:600 15.5px var(--body)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--sub)}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:2px}
-.limits{margin-top:52px;display:grid;gap:16px}
+.limits{margin-top:36px;display:grid;gap:16px}
 .limits ol{width:100%;margin:0;padding:0;list-style:none;display:grid;gap:0;max-width:none;counter-reset:lim}
-.limits li{display:grid;grid-template-columns:2.2em minmax(0,1fr);padding-block:16px;border-top:1px solid var(--line);color:var(--sub);font-size:15.5px;line-height:1.78}
-.limits li{counter-increment:lim}
+.limits li{display:grid;grid-template-columns:2.2em minmax(0,1fr);padding-block:16px;border-top:1px solid var(--line);color:var(--sub);font-size:15.5px;line-height:1.78;counter-increment:lim}
 .limits li::before{content:counter(lim);font:400 22px/1.2 var(--display);font-variant-numeric:lining-nums;color:var(--accent)}
 .limits li b{color:var(--ink);font-weight:600}
 
@@ -309,24 +321,25 @@ footer p + p{margin-top:8px}
 #tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);font:12.5px/1.45 var(--mono);padding:6px 9px;border-radius:4px;max-width:280px}
 
 @media (max-width:960px){
-  .hero{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:36px}
+  .paradigms{grid-template-columns:1fr}
   .probes{grid-template-columns:1fr}
   .probe{grid-template-columns:minmax(0,300px) minmax(0,1fr);grid-template-rows:none}
   .probe .art{border-bottom:0;border-right:1px solid var(--line);display:flex;align-items:center}
 }
 @media (max-width:820px){
   .board{grid-template-columns:1fr}
-  .paths{grid-template-columns:1fr}
-  .hero{grid-template-columns:1fr;gap:28px;padding-block:40px 32px}
-  .monitor{max-width:440px}
+  .showcase{grid-template-columns:1fr;gap:20px}
+  .hero-card .vhead{white-space:normal}
+  .hero-card.monitor{max-width:480px}
+  .hero{padding-block:36px 28px}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}
   .metrics li:nth-child(3){border-left:0;padding-left:0}
 }
 @media (max-width:640px){
   header{position:static}
   html{scroll-padding-top:12px}
-  .sec{padding-block:56px 52px}
-  .cards,.pair,.s2r-slots{grid-template-columns:1fr}
+  .sec{padding-block:54px 50px}
+  .cards,.pair{grid-template-columns:1fr}
   .strip{grid-template-columns:1fr;row-gap:18px}
   .strip li{border-left:0;padding-left:0}
   .probe{grid-template-columns:1fr}
@@ -363,12 +376,11 @@ footer p + p{margin-top:8px}
   <div class="wrap bar">
     <a class="brand" href="#introduction"><i aria-hidden="true"></i>Leap OS Preview</a>
     <nav class="secnav" aria-label="章节导航">
-      <a href="#introduction">概览</a>
-      <a href="#workflow">双闭环</a>
-      <a href="#lab">仿真实验</a>
-      <a href="#results">基准结果</a>
-      <a href="#offline">实时与成本</a>
+      <a href="#introduction">概览与真机</a>
+      <a href="#intro">范式破局</a>
+      <a href="#results">基准第一</a>
       <a href="#sim2real">真机迁移</a>
+      <a href="#workflow">方法与 RL 对照</a>
       <a href="#limits">开放前沿</a>
       <a class="langsw" href="./" lang="en" title="Switch to English">EN</a>
     </nav>
@@ -377,137 +389,162 @@ footer p + p{margin-top:8px}
 
 <main class="wrap">
 
+<!-- HERO + DUAL SHOWCASE -->
 <section class="hero" id="introduction" aria-labelledby="title">
-  <div>
-    <h1 id="title"><em>Leap OS Preview</em>：<br>面向通用操作的<span class="nw">自进化</span> <span class="nw">Robot-Use Agent</span></h1>
-    <p class="lede">Leap OS Preview 是一套面向通用机械臂操作的<b>自进化 Robot-Use Agent（RUA）</b>系统。我们无需在每个控制周期调用重型大模型，而是由自主编程智能体在离线阶段持续演进感知与控制代码——自动诊断失败轨迹、设计仿真实验，并将验证后的能力沉淀为可复用技能库，在机器人端实现<b>高速、低成本</b>的实时执行。</p>
-    <p class="lede">在 RoboDojo-Sim 四大核心套件（Generalization、Precision、Long-Horizon、Memory，共 34 项双臂任务 / 46 组配置）评测中，仅以 RGB 相机作为视觉输入并配合关节状态与标定运动学，Leap OS Preview 取得 <b>90.91</b> 的平均分与 <b>86.6%</b> 的四套件平均完全成功率，得分超过 RoboDojo-Sim 公开榜单上所有已发布方案。</p>
+  <span class="eyebrow">ROBOT-USE AGENT · 代码空间的具身策略自进化</span>
+  <h1 id="title"><em>Leap OS Preview</em>：<br>面向通用操作的<span class="nw">自进化</span> <span class="nw">Robot-Use Agent</span></h1>
+  <div class="lede-grid">
+    <p class="lede">Leap OS Preview 是一套面向通用机械臂操作的<b>自进化 Robot-Use Agent（RUA）</b>系统。不同于在线大模型<b>“边做边等”</b>的高延迟直接控制（Direct Control），也不同于强化学习（RL）在黑盒权重空间中<b>高成本的盲目试错</b>，我们让自主编程智能体在离线仿真中<b>以显式代码为载体实现策略进化</b>——自动诊断失败根因、运行状态回滚反事实重放并沉淀白盒技能库；部署时无需调用大模型，在机器人端实现<b>毫秒级闭环、极低边际成本且可直迁真机</b>的实时执行。</p>
+    <p class="lede">在 RoboDojo-Sim 四大核心套件（全部 34 项双臂任务 / 46 组配置）评测中，仅凭纯 RGB 视觉配合关节状态与标定运动学，Leap OS Preview 取得 <b>90.91</b> 总均分与 <b>86.6%</b> 完全成功率，<b>位列公开榜单所有已发布方案第一</b>（8 项精密操作达 <b>94.0</b> 分）；同一套上层程序无需任何神经网络重训，已在 <b>UR12e 物理工位</b>完成精密紧固件装配验证。</p>
   </div>
-  <figure class="monitor">
-    <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" poster="assets/put_bottles_v5r_ep26.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 演示：上方为顶视相机，下方为左右腕部相机"></video>
-    <figcaption><b>Put Bottles into Dustbin（双臂收瓶入桶）。</b>上方为顶视相机，下方为左右腕部相机。由于只有左臂能触及垃圾桶，右臂会先扶起倒地的瓶子，再于空中完成双臂交接。</figcaption>
-  </figure>
 </section>
 
 <ul class="metrics" aria-label="核心指标">
-  <li><b class="num">90.91</b><span>RoboDojo-Sim 34 项任务平均分（4 大套件 · 46 组配置）</span></li>
-  <li><b class="num">86.6%</b><span>四大任务套件平均完全成功率</span></li>
-  <li><b class="num">94.0</b><span>8 项高精度（Precision）任务平均分（RGB 视觉）</span></li>
-  <li><b class="num">0</b><span>自主演进闭环中的人工代码修改</span></li>
+  <li><b class="num acc-num">90.91</b><span>RoboDojo-Sim 34 项任务总均分（公开榜第一 · 86.6% 完全成功）</span></li>
+  <li><b class="num">94.0</b><span>8 项精密操作平均分（纯 RGB 视觉 · 对比最强公开 VLA 43.26）</span></li>
+  <li><b class="num">2.05–3.43 h</b><span>首版自主演进总耗时（含仿真与编码 · 对比 2M 步 RL 需 <span class="nw">5.0–7.5 h）</span></span></li>
+  <li><b class="num">零重训</b><span>全自主代码演进（0 人工改码），同一上层程序直迁 UR12e 真机</span></li>
 </ul>
 
-<!-- 01 INTRODUCTION -->
+<div class="showcase" aria-label="真机与双臂仿真核心演示">
+  <figure class="hero-card featured s2r-main" id="ur12e-demo">
+    <div class="vhead"><span><b class="vtag">★ 真机实拍</b>真实硬件 · UR12e 精密紧固件装配</span><span class="sc win">1× 原速 · 悬停即播</span></div>
+    <video src="assets/sim2real/fastener_real.mp4" poster="assets/sim2real/fastener_real.jpg" muted loop playsinline controls preload="metadata" aria-label="UR12e 真机精密紧固件装配（1 倍原速），画面含左、右、腕部与对应仿真小窗"></video>
+    <figcaption><b>一套上层程序零重训直迁真机（UR12e 工位，1× 原速）。</b>右下角小窗为运行<b>同一套上层程序</b>的仿真同步执行画面；真机仅通过多视角 PnP 与短时扫描完成本地外参与接触阈值标定，即稳定完成紧固件抓取、对准与毫米级压装。<a href="#sim2real">真机迁移架构 ↓</a></figcaption>
+  </figure>
+
+  <figure class="hero-card monitor">
+    <div class="vhead"><span><b class="vtag sub">双臂仿真</b>双臂收瓶入桶</span><span class="sc">纯 RGB 视觉</span></div>
+    <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" poster="assets/put_bottles_v5r_ep26.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 演示：上方为顶视相机，下方为左右腕部相机"></video>
+    <figcaption><b>Put Bottles into Dustbin（顶视 + 双腕部相机）。</b>仅左臂可达垃圾桶，智能体自主演化出“右臂扶正倒地瓶 → 空中双臂交接 → 外侧安全弧线入桶”策略。<a href="#results">34 项任务榜单 ↓</a></figcaption>
+  </figure>
+</div>
+
+<!-- 01 PARADIGM SHIFT (MERGED WITH CONVEYOR TIMING) -->
 <section class="sec" id="intro" aria-labelledby="intro-h">
-  <span class="kicker">01 · 引言</span>
-  <h2 id="intro-h">智能体具身策略的两条技术路线</h2>
+  <span class="kicker">01 · 范式破局</span>
+  <h2 id="intro-h">超越“边做边等”与黑盒 RL：代码空间的策略自进化</h2>
   <div class="prose">
-    <p>围绕基础模型构建具身智能体通常有两条路线：第一，是让<b>在线智能体</b>驻留于实时控制环内直接控制机器人（<b>Direct Control</b>）；第二，则是将程序演进与实时控制解耦，由离线的<b>自进化 Robot-Use Agent</b> 将重度推理沉淀为可复用的执行技能，Leap OS Preview 正属于此类。</p>
-    <p>采用直接控制（Direct Control）路线的在线智能体在执行全程保持运行：读取实时相机画面，调用视觉-语言-动作模型（VLA）、世界动作模型（WAM）或解析逆运动学（IK）后端，或直接输出动作。其代价是高推理延迟、按执行回合持续累加的 API 成本，且难以在不离线重训的情况下提升底层视觉运动表现。</p>
-    <p>通过将重度推理、实验探索与代码演进前移至离线阶段，Leap OS Preview 将开放世界视觉与几何控制封装为可执行技能，在机器人端实现<b>高速、低成本的实时控制</b>。程序化控制向来具备高精度与高节拍，过去之所以局限在固定工位，是因为开放场景感知、单任务开发成本与长尾故障调试难以人工扩展。视觉基础模型与自主编程智能体直接针对这三大瓶颈，让物理操作成为可检查、可复用的软件系统。</p>
+    <p>围绕基础模型构建通用具身策略，当前主流探索往往受制于两类结构性瓶颈：第一类是让<b>在线大模型直接控制机器人（Direct Control）</b>，智能体驻留在实时控制环内每步读图推理，陷入<b>“动一下、停几秒等云端响应”的“边做边等”</b>困局；第二类是依赖<b>强化学习（RL）或端到端 VLA 微调</b>在仿真或示范数据中刷黑盒神经网络权重，虽能实时推理，却受困于高昂的随机噪声试错成本、离散策略盲区与严重的 Sim-to-Real 过拟合。</p>
+    <p><b>对比在线 Direct Control：彻底消除“边做边等”。</b>Leap OS Preview 将重度推理、实验探索与代码演进前移至离线阶段。运行期部署在机器人端的是编译后的闭环技能程序：本地冻结视觉基础模型（SAM 3）提取关键帧，配合毫秒级连续关节控制与状态守护。面对移动传送带或高频双臂协同，动作连贯流畅，且单次执行的云端大模型边际成本降为零。</p>
+    <p><b>对比黑盒强化学习（RL）：更短的端到端墙钟耗时与更高的 Sim-to-Real 可迁移性。</b>同样利用仿真器的试错能力，RL 在百万级仿真步中靠随机动作噪声刷黑盒权重——不仅跑完 200 万步需要 <b>5.0–7.5 小时</b>长训算力、探索噪声易震落平行夹爪中的物体且难跨离散策略跃迁，更会隐式过拟合仿真器的接触动力学、摩擦参数、执行器延迟与渲染伪影，导致真机迁移困难且出现偏差时难以调试。Leap OS Preview 让编程智能体<b>在显式代码与三维几何空间做“受控科学实验”</b>（读失败轨迹定位根因 → 状态回滚反事实重放 → 参数平台扫描），仅需 <b>2.05–3.43 小时</b>墙钟时间即完成首版演进，沉淀出<b>可审计、跨任务复用且在真机可按物理标定透明微调的白盒技能库</b>。</p>
   </div>
 
-  <figure class="fig">
-    <div class="paths">
-      <svg class="dg" viewBox="0 0 480 600" role="img" aria-labelledby="d1a-t d1a-d">
-        <title id="d1a-t">路线 A：在线智能体直接控制（Direct Control）</title>
-        <desc id="d1a-d">实时相机输入在线智能体直接控制机器人，每次决策都需调用模型，带来高延迟与持续 API 成本，并受限于冻结的底层视觉运动策略。</desc>
-        <text class="k" x="20" y="26">路线 A</text>
-        <text class="h" x="20" y="58">在线智能体 · Direct Control</text>
-        <rect class="zone" x="20" y="80" width="440" height="500" rx="12"/>
-        <text class="k" x="40" y="106">运行期 · 每次决策调用大模型</text>
+  <div class="paradigms" role="region" aria-label="具身策略三大技术范式对比">
+    <article class="pcol">
+      <div class="pcol-head">
+        <span class="pcol-k">路线 A · 在线推理</span>
+        <h3>在线智能体 · Direct Control</h3>
+        <span class="pcol-sub">大模型驻留控制环，每步决策等待推理</span>
+      </div>
+      <div class="pstage">
+        <span class="pstage-l">离线阶段</span>
+        <div class="pstage-flow">无代码演进 · 底层策略权重锁定</div>
+        <div class="pstage-note">底层 VLA / WAM / IK 能力上限在部署前即已固定</div>
+      </div>
+      <div class="pstage">
+        <span class="pstage-l">运行期控制环</span>
+        <div class="pstage-flow">相机画面 → 云端 VLM 慢推理 → 动作片段</div>
+        <div class="pstage-note">每次决策均触发数秒模型等待，机械臂走走停停</div>
+      </div>
+      <ul class="plist">
+        <li><span class="ic-no">✕</span><span><b>“边做边等”高延迟：</b>难以应对传送带等动态节拍任务</span></li>
+        <li><span class="ic-no">✕</span><span><b>持续 API 成本：</b>推理开销随执行局数线性累加</span></li>
+        <li><span class="ic-no">✕</span><span><b>底层误差难自愈：</b>提示词调优无法修正底层运动精度</span></li>
+      </ul>
+    </article>
 
-        <rect class="box" x="140" y="124" width="200" height="40" rx="20"/>
-        <text class="t c" x="240" y="149">实时相机输入</text>
-        <line class="ln" x1="240" y1="164" x2="240" y2="199" marker-end="url(#ah)"/>
+    <article class="pcol">
+      <div class="pcol-head">
+        <span class="pcol-k">路线 B · 黑盒调参</span>
+        <h3>黑盒强化学习 · RL / VLA</h3>
+        <span class="pcol-sub">参数空间随机噪声盲搜，能力封存于权重</span>
+      </div>
+      <div class="pstage">
+        <span class="pstage-l">离线阶段</span>
+        <div class="pstage-flow">海量随机探索 → 梯度更新黑盒神经网络</div>
+        <div class="pstage-note">单任务动辄上万回合至数千万环境步，奖励设计脆弱</div>
+      </div>
+      <div class="pstage">
+        <span class="pstage-l">运行期控制环</span>
+        <div class="pstage-flow">相机画面 → 单任务黑盒权重前向 → 关节输出</div>
+        <div class="pstage-note">推理速度快，但行为不可解释、无显式异常恢复保证</div>
+      </div>
+      <ul class="plist">
+        <li><span class="ic-no">✕</span><span><b>长训耗时且难跨离散鸿沟：</b>2M 步需 <span class="nw">5.0–7.5 h</span>，噪声易震落物体且难搜出绕柱/换手</span></li>
+        <li><span class="ic-no">✕</span><span><b>Sim-to-Real 过拟合难调：</b>隐式过拟合接触、摩擦、执行器延迟与渲染伪影</span></li>
+        <li><span class="ic-no">✕</span><span><b>单任务孤岛：</b>黑盒权重难以审计拆解，新任务与新工位需重新训练</span></li>
+      </ul>
+    </article>
 
-        <rect class="box warn" x="60" y="202" width="360" height="100" rx="10"/>
-        <text class="t c" x="240" y="232">在线 Agent / VLM</text>
-        <text class="s c" x="240" y="253">每步决策触发推理</text>
-        <rect class="tag warn" x="108" y="267" width="118" height="24" rx="12"/>
-        <text class="s2 c" x="167" y="283">高推理延迟</text>
-        <rect class="tag warn" x="238" y="267" width="134" height="24" rx="12"/>
-        <text class="s2 c" x="305" y="283">持续 API 成本</text>
-        <line class="ln" x1="240" y1="302" x2="240" y2="337" marker-end="url(#ah)"/>
+    <article class="pcol ours">
+      <div class="pcol-head">
+        <span class="pcol-k">路线 C · 本方案（RL 白盒上位替代）</span>
+        <h3>Leap OS · 代码空间自进化</h3>
+        <span class="pcol-sub">离线科学实验式演进代码，在线高速白盒闭环</span>
+      </div>
+      <div class="pstage off">
+        <span class="pstage-l">离线阶段 · 全自主进化（v1 → vN）</span>
+        <div class="pstage-flow">诊断轨迹根因 → 状态回滚探针 → 蒸馏技能库</div>
+        <div class="pstage-note"><b>首版仅 <span class="nw">2.05–3.43 h</span></b> · 0 人工改码 · 跨任务复利累积</div>
+      </div>
+      <div class="pstage run">
+        <span class="pstage-l">运行期控制环 · 高速低成本</span>
+        <div class="pstage-flow">RGB + 关节 → 编译技能（主动 3D 视觉 + 守护控制）</div>
+        <div class="pstage-note">毫秒级连续关节跟踪 + 阶段视觉/接触闭环校验与自动重试</div>
+      </div>
+      <ul class="plist">
+        <li><span class="ic-ok">✓</span><span><b>告别“边做边等”：</b>实时连续响应稳抓动态目标，零云端 API 成本</span></li>
+        <li><span class="ic-ok">✓</span><span><b>墙钟耗时更短且直取离散跃迁：</b>无需持续高负载长训，快速演化避障与交接</span></li>
+        <li><span class="ic-ok">✓</span><span><b>可审计、易校准的真机迁移：</b>基于标定运动学与闭环守护，透明微调即上真机</span></li>
+      </ul>
+    </article>
+  </div>
 
-        <rect class="box" x="60" y="340" width="360" height="138" rx="10"/>
-        <text class="t c" x="240" y="370">冻结的视觉运动策略</text>
-        <text class="s c" x="240" y="391">IK · VLA · WAM</text>
-        <rect class="tag" x="172" y="405" width="136" height="24" rx="12"/>
-        <rect class="lock" x="186" y="414" width="11" height="9" rx="1.5"/>
-        <path class="lock" d="M188.5 414 v-2.5 a3 3 0 0 1 6 0 v2.5"/>
-        <text class="s2" x="204" y="421">运行时权重锁定</text>
-        <rect class="tag warn" x="148" y="439" width="184" height="24" rx="12"/>
-        <line class="xw" x1="162" y1="446" x2="176" y2="446"/>
-        <line class="xw" x1="169" y1="457" x2="169" y2="450"/>
-        <text class="s2" x="184" y="455">性能受限于冻结策略上限</text>
-        <line class="ln" x1="240" y1="478" x2="240" y2="513" marker-end="url(#ah)"/>
+  <figure class="fig" id="offline">
+    <div class="panel timing">
+      <h3>为什么必须告别“边做边等”：移动传送带任务上的实时控制环时序对比</h3>
+      <svg class="dg" style="max-width:760px;margin-inline:auto" viewBox="0 0 520 250" role="img" aria-labelledby="d3b-t d3b-d">
+        <title id="d3b-t">动态任务控制时序图</title>
+        <desc id="d3b-d">6 秒传送带时序对比。目标在 1 至 2.5 秒内处于可达窗口。在线智能体花费近 3 秒模型思考，出手时目标已错过；Leap OS Preview 通过短时本地视觉关键帧与逐帧关节控制在窗口内稳准抓取。</desc>
+        <rect class="reach" x="188" y="40" width="96" height="164"/>
+        <text class="k c" x="236" y="32">目标可达窗口</text>
 
-        <rect class="box" x="170" y="516" width="140" height="40" rx="20"/>
-        <text class="t c" x="240" y="541">机器人执行</text>
-        <path class="ln" d="M310 536 H428 Q436 536 436 528 V152 Q436 144 428 144 H346" marker-end="url(#ah)"/>
-        <text class="k c" x="444" y="340" transform="rotate(90 444 340)">每步回环</text>
+        <text class="t2" x="0" y="86">在线直接控制</text>
+        <text class="s2" x="0" y="104">（边做边等）</text>
+        <rect class="think" x="128" y="72" width="167" height="40" rx="3"/>
+        <text class="s2 c" x="211" y="96">等待云端模型推理</text>
+        <rect class="act" x="297" y="72" width="22" height="40" rx="3"/>
+        <rect class="think" x="321" y="72" width="154" height="40" rx="3"/>
+        <text class="s2 c" x="398" y="96">等待云端模型推理</text>
+        <rect class="act" x="477" y="72" width="11" height="40" rx="2"/>
+        <line class="no" x1="302" y1="52" x2="312" y2="62"/><line class="no" x1="312" y1="52" x2="302" y2="62"/>
+        <text class="k" x="320" y="62">出手时目标已移出</text>
+
+        <text class="t2" x="0" y="168">Leap OS</text>
+        <text class="t2" x="0" y="186">Preview</text>
+        <rect class="key" x="129" y="150" width="23" height="14" rx="2"/>
+        <rect class="key" x="309" y="150" width="23" height="14" rx="2"/>
+        <rect x="128" y="170" width="360" height="18" rx="3" fill="url(#steps)"/>
+        <line class="ln hair" x1="232" y1="149" x2="232" y2="192" style="stroke:var(--ink)"/>
+        <circle class="ok" cx="232" cy="140" r="9"/><path class="ok-t" d="M227.5 140.5 l3 3 l5.5 -6"/>
+        <text class="k c" x="232" y="127">窗口内稳准拦截</text>
+
+        <line class="ax" x1="128" y1="214" x2="488" y2="214"/>
+        <g class="k c">
+          <text class="k c" x="128" y="232">0 s</text><text class="k c" x="188" y="232">1</text><text class="k c" x="248" y="232">2</text><text class="k c" x="308" y="232">3</text><text class="k c" x="368" y="232">4</text><text class="k c" x="428" y="232">5</text><text class="k c" x="488" y="232">6 s</text>
+        </g>
+        <defs>
+          <pattern id="steps" width="6" height="18" patternUnits="userSpaceOnUse" x="128"><rect width="4.5" height="18" style="fill:var(--s1)"/></pattern>
+        </defs>
       </svg>
-
-      <svg class="dg" viewBox="0 0 480 600" role="img" aria-labelledby="d1b-t d1b-d">
-        <title id="d1b-t">路线 B：Leap OS · 自进化 Robot-Use Agent</title>
-        <desc id="d1b-d">离线进化阶段由 Robot-Use Agent 在 v1 到 vN 间自主编写代码、运行仿真探针实验并诊断失败轨迹以沉淀技能库，全程无人工修改代码；随后编译为高速、低成本的运行期技能程序，实时驱动机器人。</desc>
-        <text class="k ka" x="20" y="26">路线 B</text>
-        <text class="h" x="20" y="58">Leap OS · Robot-Use Agent</text>
-        <rect class="zone off" x="20" y="80" width="440" height="194" rx="12"/>
-        <text class="k ka" x="36" y="104">离线阶段 · 全自主进化闭环</text>
-        <rect class="tag acc" x="336" y="89" width="110" height="22" rx="11"/>
-        <text class="ps c" x="391" y="104">v1 → v2 → vN</text>
-
-        <rect class="box acc" x="36" y="122" width="122" height="62" rx="9"/>
-        <text class="t2 c" x="97" y="149">编写与改写</text>
-        <text class="s2 c" x="97" y="168">策略代码与技能</text>
-        <line class="ln acc" x1="158" y1="153" x2="175" y2="153" marker-end="url(#ahA)"/>
-
-        <rect class="box acc" x="179" y="122" width="122" height="62" rx="9"/>
-        <text class="t2 c" x="240" y="149">仿真探针实验</text>
-        <text class="s2 c" x="240" y="168">状态回滚与重放</text>
-        <line class="ln acc" x1="301" y1="153" x2="318" y2="153" marker-end="url(#ahA)"/>
-
-        <rect class="box acc" x="322" y="122" width="122" height="62" rx="9"/>
-        <text class="t2 c" x="383" y="149">诊断与蒸馏</text>
-        <text class="s2 c" x="383" y="168">日志 → 共享技能库</text>
-
-        <path class="ln pass" d="M383 184 V230 Q383 238 375 238 H105 Q97 238 97 230 V190" marker-end="url(#ahA)"/>
-        <rect class="pill pass" x="122" y="224" width="236" height="28" rx="14"/>
-        <text class="s2 c" x="240" y="242"><tspan class="ps">↻ 全自主进化</tspan> · 零人工改代码</text>
-
-        <line class="ln acc" x1="240" y1="274" x2="240" y2="313" marker-end="url(#ahA)"/>
-        <text class="k ka" x="252" y="299">蒸馏并编译部署</text>
-
-        <rect class="zone run" x="20" y="316" width="440" height="264" rx="12"/>
-        <text class="k" x="36" y="340">运行期 · 高速低成本执行</text>
-        <rect class="box" x="140" y="352" width="200" height="34" rx="17"/>
-        <text class="t c" x="240" y="374">RGB 图像 + 关节状态</text>
-        <line class="ln" x1="240" y1="386" x2="240" y2="403" marker-end="url(#ah)"/>
-
-        <rect class="box acc" x="36" y="406" width="408" height="114" rx="10"/>
-        <text class="t c" x="240" y="429">编译后的技能控制程序</text>
-        <rect class="chip" x="48" y="440" width="118" height="42" rx="8"/>
-        <text class="s2 c" x="107" y="458">主动 3D 视觉</text>
-        <text class="s2 c" x="107" y="473">纯 RGB 几何</text>
-        <line class="ln" x1="167" y1="461" x2="178" y2="461" marker-end="url(#ah)"/>
-        <rect class="chip" x="181" y="440" width="118" height="42" rx="8"/>
-        <text class="s2 c" x="240" y="458">几何与轨迹规划</text>
-        <text class="s2 c" x="240" y="473">双臂运动学</text>
-        <line class="ln" x1="300" y1="461" x2="311" y2="461" marker-end="url(#ah)"/>
-        <rect class="chip" x="314" y="440" width="118" height="42" rx="8"/>
-        <text class="s2 c" x="373" y="458">闭环守护恢复</text>
-        <text class="s2 c" x="373" y="473">状态与视觉校验</text>
-        <rect class="chip acc" x="108" y="490" width="122" height="22" rx="11"/>
-        <text class="s2 c" x="169" y="505">高速实时控制</text>
-        <rect class="chip acc" x="246" y="490" width="126" height="22" rx="11"/>
-        <text class="s2 c" x="309" y="505">极低边际成本</text>
-
-        <line class="ln acc" x1="240" y1="520" x2="240" y2="538" marker-end="url(#ahA)"/>
-        <text class="k ka" x="252" y="534">实时驱动</text>
-        <rect class="box" x="170" y="541" width="140" height="32" rx="16"/>
-        <text class="t c" x="240" y="562">机器人执行</text>
-      </svg>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:color-mix(in srgb,var(--s2) 18%,transparent);border:1px solid var(--s2)"></i>云端模型推理等待</span>
+        <span><i style="background:var(--s2)"></i>滞后动作触发</span>
+        <span><i style="background:var(--paper);border:1.5px solid var(--s1)"></i>本地视觉关键帧（约 0.4 s）</span>
+        <span><i style="background:repeating-linear-gradient(to right,var(--s1) 0 4px,transparent 4px 6px)"></i>连续逐帧关节控制</span>
+      </div>
+      <figcaption>在自带物理时钟的传送带任务（如 <i>Match &amp; Pick from Conveyor</i>，90.7 分）上，在线 Direct Control 等待数秒推理时目标早已离开工作区；Leap OS Preview 依靠短时本地视觉关键帧叠加连续关节跟踪，在可达窗口内稳准捕获。</figcaption>
     </div>
   </figure>
 
@@ -518,42 +555,197 @@ footer p + p{margin-top:8px}
     </div>
     <div class="cards">
       <div class="card">
-        <div class="card-top"><span class="ix">01</span><span class="cbadge">自主代码演进</span></div>
-        <h4>34 项任务全自主技能演进</h4>
-        <p>在四大基准套件全部 34 项任务（46 组配置）上取得 <b>90.91</b> 平均分（完全成功率 <b>86.6%</b>）——初始化后，智能体自主编写代码、诊断失败轨迹并迭代技能，<b>全程无人工修改代码</b>。</p>
+        <div class="card-top"><span class="ix">01</span><span class="cbadge">90.91 · 公开榜第一</span></div>
+        <h4>34 项双臂任务全自主代码演进</h4>
+        <p>在 RoboDojo-Sim 四大套件全部 34 项任务（46 组配置）上取得 <b>90.91</b> 平均分（完全成功率 <b>86.6%</b>），超越公开榜单所有 VLA 与 Agent 方案——初始化后<b>全程零人工修改代码</b>。</p>
       </div>
       <div class="card">
-        <div class="card-top"><span class="ix">02</span><span class="cbadge">+5.0 分 · 仿真实验</span></div>
-        <h4>以仿真为受控实验室</h4>
-        <p>利用基于状态回滚的反事实重放与参数扫描，在 15 项困难任务上进一步提升 <b>5.0 分</b>，同时提炼出可检查、可跨任务复用的共享技能库。</p>
+        <div class="card-top"><span class="ix">02</span><span class="cbadge">2.05–3.43 h · RL 上位替代</span></div>
+        <h4>更低墙钟耗时与可校准的白盒技能进化</h4>
+        <p>首版演进端到端仅需 <b><span class="nw">2.05–3.43 h</span></b>（对比 2M 步 RL 需 <span class="nw">5.0–7.5 h</span>），15 轮受控仿真实验再提 <b>5.02 分</b>，并避免黑盒 RL 对仿真接触与摩擦的过拟合。</p>
       </div>
       <div class="card">
-        <div class="card-top"><span class="ix">03</span><span class="cbadge">94.0 平均分 · 主动 RGB</span></div>
-        <h4>RGB 视觉精密操作</h4>
-        <p>视觉输入仅采用 RGB 相机（无深度相机、无物体网格），配合本体状态、标定 3D 几何、冻结 SAM 3 与主动腕部视角，在 8 项精细操作任务上取得 <b>94.0 平均分</b>（93.1% 完全成功率）。</p>
+        <div class="card-top"><span class="ix">03</span><span class="cbadge">94.0 均分 · 主动纯 RGB</span></div>
+        <h4>无深度相机、无网格的毫米级精密操作</h4>
+        <p>仅凭三路 RGB 相机配合冻结 SAM 3、主动腕部近景观测与闭环柔顺守护，将对齐误差按需压至 <span class="nw">0.2–1.2&nbsp;mm</span>，在 8 项精细任务上取得 <b>94.0 平均分</b>（对比最强公开 VLA 43.26）。</p>
       </div>
       <div class="card">
-        <div class="card-top"><span class="ix">04</span><span class="cbadge">模块化真机迁移</span></div>
-        <h4>模块化架构已获真机验证</h4>
-        <p>将高层离散任务逻辑与本地硬件标定解耦——已在 UR12e 精密紧固件装配真机工位完成验证，并可直接扩展至物流纸箱打包等工业场景。</p>
+        <div class="card-top"><span class="ix">04</span><span class="cbadge">零重训 · 真机直迁</span></div>
+        <h4>高层任务逻辑与硬件物理标定解耦</h4>
+        <p>摒弃易过拟合仿真伪影的黑盒权重，同一套上层程序仅经本地外参与接触阈值快速校准即在 <b>UR12e 真机工位</b>完成精密紧固件装配，并可直接扩展至双臂物流折箱打包。</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 02 WORKFLOW -->
-<section class="sec" id="workflow" aria-labelledby="wf-h">
-  <span class="kicker">02 · 双闭环架构</span>
-  <h2 id="wf-h">两个时间尺度上的双闭环</h2>
+<!-- 02 BENCHMARK SOTA & RGB PRECISION (MOVED UP FROM 04) -->
+<section class="sec" id="results" aria-labelledby="res-h">
+  <span class="kicker">02 · 全量基准第一</span>
+  <h2 id="res-h">RoboDojo-Sim 公开榜第一与纯 RGB 毫米级精密操作</h2>
+
+  <div class="charts">
+    <figure>
+      <div class="fig-h"><h3>RoboDojo-Sim 基准总榜对比</h3><small>四大套件均值 · 34 项任务 / 46 组配置 · 得分与完全成功率</small></div>
+      <ol class="hb" id="prog" aria-label="各系统平均分对比"></ol>
+      <figcaption>所有柱条均按统一四套件 RoboDojo-Sim Agent Track 口径（Generalization、Precision、Long-Horizon、Memory，34 项任务 / 46 组配置）直接对比。Leap OS Preview 取得 <b>90.91</b>（完全成功率 <b>86.6%</b>），得分超过 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim 公开榜单</a>上所有已发布方案（最高公开条目 HexaShell* 为 89.80；最强公开端到端 VLA Era0 为 49.75）。本报告数据由官方 RoboDojo-Sim Verified (v1.1) 评测器测得；与公开榜单标注 <code>* Rules differ</code> 的 Agent* 方案类似，我们的离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</figcaption>
+    </figure>
+
+    <figure>
+      <div class="fig-h"><h3>全部 34 项任务分套件得分</h3><small>LEAP OS PREVIEW · 四套件均值 90.91（86.6% 完全成功）</small></div>
+      <ol class="hb cat" id="cats" aria-label="各任务套件平均分"></ol>
+    </figure>
+
+    <div class="belief">
+      <div class="fig-h"><h3>纯 RGB 视觉如何实现精密装配：冻结 SAM 3、主动视觉与白盒几何</h3><small>8 项精细任务 · 纯 RGB + 本体关节与标定 · 无深度相机 / 无物体网格</small></div>
+      <div class="prose">
+        <p><b>无深度相机与物体网格下的系统级精密操作。</b>具身学习领域常认为显式代码策略难以仅靠 RGB 视觉完成精细插装，必须依赖端到端视觉运动网络。在 Leap OS Preview 中，视觉输入仅为三路 RGB 相机（顶视与双腕部，无深度图、无 CAD 网格），配合机器人本体关节状态、相机标定与运动学模型。系统在 34 项任务整体取得 <b>90.91</b>，在 8 项精细（Precision）任务上高达 <b>94.0</b>（93.1% 完全成功率），大幅领先公开最强 VLA 基线 Era0 的 43.26（36.1% 成功率）与 π0.5 的 12.40。保持 SAM 3 冻结保留了大规模预训练习得的开放场景分割表征，避免其被窄域、低维的动作监督信号所覆盖。</p>
+        <p><b>实测 <span class="nw">9–47&nbsp;mm</span> 的纯 RGB 几何误差，与按需主动视觉。</b>即便在标定良好的仿真环境中，单视角纯 RGB 轮廓仍存在厘米级误差：离线对照仿真真值测得，单顶视图存在 <span class="nw">9–20&nbsp;mm</span> 中心位置中位数误差（凹形碗达 <span class="nw">20.0&nbsp;mm</span>），杂乱小物件达 <span class="nw">11–25&nbsp;mm</span>；单正面腕部视角会沿视线将竖直瓶体拉长 <span class="nw">30–47&nbsp;mm</span>；透明玻璃管跨三视角仍残留 <span class="nw">7.6–11&nbsp;mm</span> 掩码边界漂移；锤子与扳手的视觉质心也与真实重心相差 <span class="nw">9–16&nbsp;mm</span>。Leap OS Preview 采用智能体规划的<b>主动视觉</b>：先以快速顶视完成粗路径规划，再按需将腕部相机无碰撞贴近钥匙孔、充电口、螺丝头、碗沿数厘米处，通过正运动学与手眼标定重建多视角 3D 几何，将不透明目标对齐误差按需压低至 <span class="nw">0.2–1.2&nbsp;mm</span>。</p>
+        <p><b>残余厘米级误差为何很少影响成功率。</b>对于多视角也无法消除的 <span class="nw">8–25&nbsp;mm</span> 误差（玻璃折射、遮挡、偏心重心），显式代码依靠柔顺力学与闭环校验将其吸收，而非开环回放坐标：圆柱件在夹紧前经指尖自定心，提起工具后在手中重新观测实际倾角再执行交接或放置，夹爪宽度与关节堵转守护一旦检测到异常，即刻触发重新观测与重试。因此 <i>Insert Tubes</i> 即便存在 <span class="nw">8–11&nbsp;mm</span> 玻璃管误差仍取得 <b>99.6</b> 分（99.3% 成功率），<i>Fasten Screws</i> 达到 <b>96.7</b> 分，在 <i>Hang Mugs</i> 上将运行期估计替换为真值手内位姿，130 次挂杯中也仅改变 <span class="nw">2–6</span> 次结果。</p>
+      </div>
+      <ul class="strip" style="margin-top:26px;padding-block:20px" aria-label="对照仿真真值测得的 RGB 3D 感知误差与主动视觉收敛">
+        <li><b class="num">9–47&nbsp;mm</b><span>对照仿真真值测得的单视角 RGB 误差：杂乱场景 <span class="nw">9–25&nbsp;mm</span>、单射线拉伸 <span class="nw">30–47&nbsp;mm</span>、工具质心偏移 <span class="nw">9–16&nbsp;mm</span></span></li>
+        <li><b class="num">0.2–1.2&nbsp;mm</b><span>按需主动视觉（真值核验）：腕部相机近景侧视 + 顶视重建，将不透明目标对齐误差压缩至 <span class="nw">0.6–1.2&nbsp;mm</span>（螺丝轴向 <span class="nw">0.13–0.37&nbsp;mm）</span></span></li>
+        <li><b class="num">99.6 / 100</b><span>闭环误差吸收：即便透明玻璃管存在 <span class="nw">7.6–11&nbsp;mm</span> 掩码漂移，接触守护与重试策略仍达 99.3% 成功率</span></li>
+      </ul>
+      <div class="vs" style="margin-top:22px" role="group" aria-label="Precision 套件系统级对比：公开最强 VLA 对比 Leap OS Preview">
+        <div class="vs-c rl"><span class="vs-l">公开最强 VLA · Era0（Precision 套件）</span><b class="num">43.26</b><p>端到端 VLA 在 8 项精细操作任务上的公开表现（完全成功率 36.1%；π0.5 为 12.40）。</p></div>
+        <div class="vs-x" aria-hidden="true">vs.</div>
+        <div class="vs-c code"><span class="vs-l">Leap OS Preview · SAM 3 + 主动视觉</span><b class="num">94.0</b><p>冻结 SAM 3 分割、主动腕部近景、标定 3D 几何与闭环守护的系统级组合（完全成功率 93.1%）。</p></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="fig-h"><h3>全部 46 组任务配置明细</h3><small>四大套件 34 项任务 · 12 项泛化任务同时评测标准（Standard）与随机（Random）模式</small></div>
+      <div class="ctl">
+        <div role="group" aria-label="按套件筛选" id="catfilter"><span class="lbl">套件</span></div>
+        <div role="group" aria-label="排序方式" id="sorter"><span class="lbl">排序</span></div>
+      </div>
+      <ol class="board" id="board" aria-label="任务配置得分榜单"></ol>
+      <div class="boardfoot"><span id="count" aria-live="polite"></span><button class="vbtn" type="button" id="more" aria-expanded="false" aria-controls="board">展开全部 46 组配置 ▾</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 SIM-TO-REAL (MOVED UP FROM 06) -->
+<section class="sec" id="sim2real" aria-labelledby="s2r-h">
+  <span class="kicker">03 · 真机迁移（Sim-to-Real）</span>
+  <h2 id="s2r-h">一套上层代码，分钟级本地标定直迁真实硬件</h2>
   <div class="prose">
-    <p>每项任务均作为独立完整的闭环控制程序运行，输入仅包括顶视与腕部 RGB 图像、关节状态及自然语言指令。在单回合内，冻结的 SAM 3 分割配合主动腕部视角与标定多视图几何，将原始 RGB 转化为可解释的白盒 3D 位姿；在回合之间，自主编程智能体负责诊断失败根因、设计仿真探针实验，并将有效改进蒸馏至共享技能库。</p>
+    <p>在强化学习与端到端神经网络训练中，仿真器的渲染细节与接触力学伪影极易被编码进黑盒权重，导致上真机时出现严重的 Sim-to-Real 退化。而在 Leap OS Preview 中，部署程序仅读取真实机器人的常规标准化观测——RGB 相机、关节角、夹爪宽度与运动学标定——使<b>高层离散操作逻辑与工位本地物理参数彻底解耦</b>，无需为每台真机重新采集示范或重训网络。</p>
   </div>
 
   <figure class="fig">
-    <div class="fig-h"><h3>回合内：运行期执行闭环</h3><small>运行于机器人端 · 高速低成本</small></div>
+    <svg class="dg wide" viewBox="0 0 1000 400" role="img" aria-labelledby="d4-t d4-d">
+      <title id="d4-t">双层 Sim-to-Real 迁移架构</title>
+      <desc id="d4-d">上层离散任务逻辑零重写直接迁移，包括任务编排、主动视角、抓取构型选择、无碰撞避障弧线与阶段视觉校验；中间为硬件接口与标定层；下层仅在真机本地做短暂参数标定。</desc>
+      <rect class="layer-up" x="1" y="1" width="998" height="168" rx="14"/>
+      <text class="k ka" x="28" y="36">直接迁移 · 无需重写代码或重训权重</text>
+      <text class="s e" x="972" y="36">离散任务逻辑与白盒技能层</text>
+      <rect class="box acc" x="28" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="117.5" y="97">任务阶段编排</text>
+      <text class="s2 c" x="117.5" y="118">双臂与多阶段时序</text>
+      <rect class="box acc" x="219" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="308.5" y="97">主动腕部视角</text>
+      <text class="s2 c" x="308.5" y="118">无碰撞近景观测位姿</text>
+      <rect class="box acc" x="410" y="62" width="180" height="80" rx="9"/>
+      <text class="t2 c" x="500" y="97">抓取构型选择</text>
+      <text class="s2 c" x="500" y="118">侧抓与颈部捏取切换</text>
+      <rect class="box acc" x="602" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="691.5" y="97">无碰撞避障弧线</text>
+      <text class="s2 c" x="691.5" y="118">自动绕过工位障碍物</text>
+      <rect class="box acc" x="793" y="62" width="179" height="80" rx="9"/>
+      <text class="t2 c" x="882.5" y="97">视觉后置校验</text>
+      <text class="s2 c" x="882.5" y="118">分阶段闭环确认</text>
+
+      <line class="ax" x1="200" y1="170" x2="200" y2="188" style="stroke-width:2"/>
+      <line class="ax" x1="500" y1="170" x2="500" y2="188" style="stroke-width:2"/>
+      <line class="ax" x1="800" y1="170" x2="800" y2="188" style="stroke-width:2"/>
+      <rect class="iface" x="1" y="188" width="998" height="40" rx="20"/>
+      <text class="iface-t c" x="500" y="212.5">硬件抽象接口与标定层</text>
+      <line class="ax" x1="200" y1="228" x2="200" y2="246" style="stroke-width:2"/>
+      <line class="ax" x1="500" y1="228" x2="500" y2="246" style="stroke-width:2"/>
+      <line class="ax" x1="800" y1="228" x2="800" y2="246" style="stroke-width:2"/>
+
+      <rect class="layer-lo" x="1" y="246" width="998" height="152" rx="14"/>
+      <text class="k" x="28" y="280">真机本地快速重新标定</text>
+      <text class="s e" x="972" y="280">真机短时扫描校准</text>
+      <rect class="box" x="28" y="298" width="306" height="76" rx="9"/>
+      <text class="t2 c" x="181" y="331">相机与工位坐标系</text>
+      <text class="s2 c" x="181" y="352">外参、手眼标定与桌面平面</text>
+      <rect class="box" x="347" y="298" width="306" height="76" rx="9"/>
+      <text class="t2 c" x="500" y="331">机械臂速度与伺服延迟</text>
+      <text class="s2 c" x="500" y="352">关节跟踪响应与速度上限</text>
+      <rect class="box" x="666" y="298" width="306" height="76" rx="9"/>
+      <text class="t2 c" x="819" y="331">毫米级接触阈值</text>
+      <text class="s2 c" x="819" y="352">夹爪零偏、插深与释放高度</text>
+    </svg>
+    <svg class="dg narrow" viewBox="0 0 380 654" role="img" aria-labelledby="d4n-t">
+      <title id="d4n-t">双层 Sim-to-Real 迁移架构：上层逻辑直接迁移，下层物理参数本地标定。</title>
+      <rect class="layer-up" x="1" y="1" width="378" height="348" rx="14"/>
+      <text class="k ka" x="20" y="30">直接迁移 · 无需重写代码</text>
+      <rect class="box acc" x="20" y="48" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="70">任务阶段编排</text><text class="s2" x="36" y="87">双臂与多阶段执行顺序</text>
+      <rect class="box acc" x="20" y="106" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="128">主动腕部视角</text><text class="s2" x="36" y="145">无碰撞近景观测位姿</text>
+      <rect class="box acc" x="20" y="164" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="186">抓取构型选择</text><text class="s2" x="36" y="203">侧抓与颈部捏取切换</text>
+      <rect class="box acc" x="20" y="222" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="244">无碰撞避障弧线</text><text class="s2" x="36" y="261">自动绕过工位障碍物</text>
+      <rect class="box acc" x="20" y="280" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="302">视觉后置校验</text><text class="s2" x="36" y="319">分阶段闭环确认</text>
+      <rect class="iface" x="1" y="366" width="378" height="36" rx="18"/>
+      <text class="iface-t c" x="190" y="388.5" style="font-size:11px">硬件抽象接口与标定层</text>
+      <rect class="layer-lo" x="1" y="418" width="378" height="234" rx="14"/>
+      <text class="k" x="20" y="448">真机本地快速重新标定</text>
+      <rect class="box" x="20" y="466" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="488">相机与工位坐标系</text><text class="s2" x="36" y="505">外参、手眼标定与桌面平面</text>
+      <rect class="box" x="20" y="524" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="546">机械臂速度与伺服延迟</text><text class="s2" x="36" y="563">关节跟踪响应与速度上限</text>
+      <rect class="box" x="20" y="582" width="340" height="50" rx="8"/>
+      <text class="t2" x="36" y="604">毫米级接触阈值</text><text class="s2" x="36" y="621">夹爪零偏、插深与释放高度</text>
+    </svg>
+  </figure>
+
+  <div class="case" aria-labelledby="fast-h">
+    <div class="fig-h"><h3 id="fast-h">真机验证：UR12e 精密紧固件装配与自标定精度</h3><small>单臂 · UR12e · 三路 RGB 相机 · 同一上层代码</small></div>
+    <div class="prose">
+      <p>上述双层架构已在 UR12e 机械臂与平行夹爪的工业紧固件装配工位完成硬件概念验证（PoC，实拍视频见首屏左卡）：由两路侧方三脚架相机与一路腕部 RGB 相机观测，视觉感知定位治具与紧固件，随后标定几何、解析逆运动学与带守护检查的闭环规划器依次完成抓取、搬运、对准与压装。</p>
+      <p>仿真工位与 UR12e 物理工位<b>共享同一套上层程序</b>，仅下层本地标定参数不同。该演示由团队成员在机器人黑客松中沿用同一套 Leap OS 流程快速构建，验证了代码技能架构在真实硬件上的敏捷复现能力。</p>
+    </div>
+    <ul class="strip" style="margin-top:12px;padding-block:20px" aria-label="UR12e 工位多视角 PnP 自标定与评估指标">
+      <li><b class="num">1.2&nbsp;mm / 0.11°</b><span>多视角 PnP 自标定后相机中位误差（140 组侧相机外参扰动回合，由名义外参 <span class="nw">19.6&nbsp;mm / 1.83°</span> 收敛）</span></li>
+      <li><b class="num">≤0.14&nbsp;mm</b><span>基于 12 个工装特征点重建后的治具定位中位数误差</span></li>
+      <li><b class="num">0 停机 / 0 超限</b><span>24 组评估回合全部安全执行，实现零保护性停机、零关节限位触发</span></li>
+    </ul>
+    <div class="pairbar"><span>首屏已置顶展示 UR12e 真实工位（1× 原速）与右下角同步仿真小窗对比。</span><a class="vbtn" href="#ur12e-demo" data-jump-play>↑ 跳转首屏并播放真机视频</a></div>
+  </div>
+
+  <div class="case" aria-labelledby="slots-h">
+    <div class="fig-h"><h3 id="slots-h">工业场景扩展：双臂物流纸箱折盖打包</h3><small>高频仓配场景 · 智能体演进技能</small></div>
+    <div class="prose">
+      <p>同一套离线 Robot-Use Agent 流程可直接扩展至高频物流打包场景（如双臂快递纸箱折盖合箱）。无需针对每种箱型手工编写脆弱轨迹，智能体将打包拆解为可复用技能——基于 RGB 视觉定位纸箱几何与翻盖状态，双臂协同先向内折合两侧小盖，再由一臂按压固定远端大盖、另一臂扫折近端大盖完成合箱——并在仿真中自主演进接近弧线与接触裕度。编译后的技能仅需简短本地标定即可低成本复制至不同仓配产线。</p>
+    </div>
+  </div>
+
+  <aside class="note roadmap" aria-labelledby="hw-h">
+    <span class="badge-m">硬件验证范围 · LEAP OS</span>
+    <p id="hw-h"><b>真机验证范围。</b>本报告的真实硬件演示为上述 UR12e 精密紧固件装配黑客松概念验证（PoC）；包括双臂物流打包在内的更多真机基准评测将在 Leap OS 正式版路线图中陆续推出。</p>
+  </aside>
+</section>
+
+<!-- 04 TWIN LOOPS & SIM LAB VS RL (MERGED 02 + 03) -->
+<section class="sec" id="workflow" aria-labelledby="wf-h">
+  <span class="kicker">04 · 方法机制与 RL 受控对照</span>
+  <h2 id="wf-h">双时间尺度闭环，与“仿真实验室”正面对比强化学习</h2>
+  <div class="prose">
+    <p>为什么编程智能体能在不依赖任何人工改码的情况下超越黑盒 RL 与端到端模型？核心在于<b>两个时间尺度上的解耦闭环</b>：在<b>单回合内</b>，机器人运行高速白盒闭环程序（冻结 SAM 3 + 主动腕部多视图几何 + 接触与视觉守护重试）；在<b>回合之间</b>，离线编程智能体将仿真器的“状态回滚特权”转化为高速、零磨损的<b>受控科学实验室</b>，持续定位最早故障根因并将有效修复蒸馏进跨任务共享技能库。</p>
+  </div>
+
+  <figure class="fig">
+    <div class="fig-h"><h3>回合内：运行期执行闭环</h3><small>运行于机器人端 · 毫秒级响应 · 零大模型调用</small></div>
     <svg class="dg wide" viewBox="0 0 1000 252" role="img" aria-labelledby="d2a-t d2a-d">
       <title id="d2a-t">运行期闭环工作流</title>
-      <desc id="d2a-d">从左到右分为四步：解析目标、主动 3D 视觉、抓取与路径规划、守护式执行，随后驱动机器人动作；遇到滑落、失误或未达目标时回环重观测并重试。</desc>
+      <desc id="d2a-d">从左到右分为四步：解析目标、主动 3D 视觉、抓取与路径规划、守护式执行，随后驱动机器人动作；遇到滑落、失误或未达目标时回环重新观测并重试。</desc>
       <rect class="box" x="10" y="36" width="186" height="110" rx="10"/>
       <circle class="badge" cx="34" cy="36" r="13"/><text class="n c" x="34" y="40.5">1</text>
       <text class="t c" x="103" y="82">目标解析</text>
@@ -746,10 +938,76 @@ footer p + p{margin-top:8px}
     </svg>
   </figure>
 
+  <div id="lab">
+    <aside class="note insight" aria-labelledby="ins-h">
+      <span class="note-k">受控对照实验 · Push T 与多阶段任务（正面对比强化学习）</span>
+      <h3 id="ins-h">在同任务仿真对照中，自主代码演进在耗时、训练消耗与真机可迁移性上更具优势</h3>
+      <div class="vs" role="group" aria-label="Push T 同任务对照：RL 基线对比自主代码演进">
+        <div class="vs-c rl"><span class="vs-l">Push T 对照实验 · RL 基线</span><b class="num">5.0–7.5 h</b><p>跑完约 200 万环境步（约 13,000 个训练回合，Push T 6 轮共 33,000 次推动交互）的端到端训练耗时，在对照留出布局上达到 97.8% 成功率。</p></div>
+        <div class="vs-x" aria-hidden="true">vs.</div>
+        <div class="vs-c code"><span class="vs-l">Push T 对照实验 · 自主代码演进</span><b class="num">2.05–3.43 h</b><p>首版自主演进总耗时（含仿真验证与智能体编码，Push T 对照仅 ~320 回合），在同组留出布局上达到 <b>99.6%</b>（v1.1 基准得分：标准 92.0 / 随机 93.3）。</p></div>
+      </div>
+      <p><b>1. 真实耗时与训练消耗优势。</b>单纯对比交互回合数（约 13,000 回合 / 200 万步 vs. ~320 回合）容易忽略 RL 并发步进与智能体离线推理的单步耗时差；但按端到端墙钟时间核算，自主代码演进（含仿真评估与编码迭代）完成首版仅需 <b><span class="nw">2.05–3.43 小时</span></b>，而同环境下 RL 跑完 200 万环境步需 <b><span class="nw">5.0–7.5 小时</span></b>，且无需持续占用高负载长训算力。在 <i>Push T</i> 对照中，编程智能体直接从失败轨迹定位过冲，写出显式的“粗推+慢调”两段策略，在同一留出测试集上取得 99.6%（RL 为 97.8%）；同样在单杯抓取任务上，残差 RL 经 256 万环境步从 78% 提升至 93.3%，而轨迹诊断修正抓取几何后达到 99.7%。</p>
+      <p><b>2. 长程任务中的离散策略跃迁。</b>在更长、接触更敏感的多阶段任务上，逐步探索噪声（在我们的 RL 基线中累计高达 3300 万环境步与 156 万残差转移）容易将物体从平行夹爪中震落，且难以发现新的离散结构策略（如绕过杯架立柱、提前预判传送带目标）；而受控仿真重放仅用数百回合即带来 <b>+14 至 +48 分</b>的提升。</p>
+      <p><b>3. RL 难以直接 Sim-to-Real 迁移，而白盒代码技能可审计、可校准。</b>强化学习策略在百万级仿真步中极易隐式过拟合仿真器的接触动力学、摩擦参数、执行器延迟与渲染外观——在缺乏重度域随机化与高保真动力学对齐时，黑盒权重很难稳定迁移至真实机械臂，真机出现偏差也难以定位修正。相比之下，自主演进产出的是基于标定运动学、几何约束与闭环守护的显式代码模块，既能跨任务直接复用，又可在真机部署时按物理标定参数透明微调，大幅降低 Sim-to-Real 迁移门槛。</p>
+      <ul class="skills" aria-label="共享技能库示例">
+        <li>主动腕部视角</li><li>无碰撞避障弧线</li><li>接触与堵转守护</li><li>双臂空中交接</li>
+      </ul>
+    </aside>
+
+    <div class="probes">
+      <article class="probe">
+        <div class="art">
+          <svg class="dg" viewBox="0 0 280 132" role="img" aria-label="参数扫描成功率曲线：在宽阔的成功平台上选取中心点">
+            <rect class="reach" x="104" y="22" width="92" height="88" opacity=".8"/>
+            <line class="ax" x1="24" y1="110" x2="268" y2="110"/>
+            <line class="ax" x1="24" y1="18" x2="24" y2="110"/>
+            <path class="l1" d="M28 104 C62 104 70 34 104 34 L196 34 C230 34 238 104 266 104"/>
+            <line class="ln hair" x1="150" y1="34" x2="150" y2="110"/>
+            <circle class="surf" cx="150" cy="34" r="7"/><circle class="dot" cx="150" cy="34" r="5"/>
+            <text class="k c" x="150" y="14">宽阔成功平台</text>
+            <text class="k e" x="268" y="127">物理参数 →</text>
+            <text class="k" x="24" y="127">成功率 ↑</text>
+          </svg>
+        </div>
+        <div class="txt">
+          <h3>实验探针一：参数平台扫描（Parameter Sweeps）</h3>
+          <p>精确回滚到接触前状态，单变量扫描控制参数并选取<b>宽阔成功平台的中心值</b>，避免过拟合仿真边界点。已用于螺丝每圈下压进给量与杯架绕行安全裕度。</p>
+        </div>
+      </article>
+      <article class="probe">
+        <div class="art">
+          <svg class="dg" viewBox="0 0 280 132" role="img" aria-label="从同一保存状态分叉出四条候选策略，一条成功三条失败">
+            <path class="ghost" d="M40 66 C120 66 140 22 228 22"/>
+            <path class="ghost" d="M40 66 C120 66 140 88 228 88"/>
+            <path class="ghost" d="M40 66 C120 66 140 114 228 114"/>
+            <path class="l1" d="M40 66 C120 66 140 55 228 55"/>
+            <line class="no" x1="236" y1="16" x2="248" y2="28"/><line class="no" x1="248" y1="16" x2="236" y2="28"/>
+            <line class="no" x1="236" y1="82" x2="248" y2="94"/><line class="no" x1="248" y1="82" x2="236" y2="94"/>
+            <line class="no" x1="236" y1="108" x2="248" y2="120"/><line class="no" x1="248" y1="108" x2="236" y2="120"/>
+            <circle class="ok" cx="242" cy="55" r="9"/><path class="ok-t" d="M237.5 55.5 l3 3 l5.5 -6"/>
+            <circle class="surf" cx="34" cy="66" r="9"/><circle cx="34" cy="66" r="7" style="fill:var(--ink)"/>
+            <text class="k" x="10" y="96">回滚</text><text class="k" x="10" y="109">状态</text>
+          </svg>
+        </div>
+        <div class="txt">
+          <h3>实验探针二：反事实重放（Counterfactual Replays）</h3>
+          <p>从同一存档状态并发分叉测试多种离散候选抓法、绕行弧线或推动分段策略，严格隔离随机布局噪声，快速验证结构性策略改动的真实净收益。</p>
+        </div>
+      </article>
+    </div>
+
+    <ul class="strip" aria-label="仿真实验核心成果">
+      <li><b class="num">0</b><span>部署的强化学习黑盒策略数量</span></li>
+      <li><b class="num">+5.02</b><span>15 轮受控仿真实验带来的基准提分（81.01 → 86.03）</span></li>
+      <li><b class="num">2.05–3.43 h</b><span>自主代码演进首版耗时（含仿真与编码，对比 2M 步 RL 需 <span class="nw">5.0–7.5 h）</span></span></li>
+    </ul>
+  </div>
+
   <div class="case">
-    <h3>案例解析：Hang Mugs（杯子挂架）</h3>
+    <h3>进化案例一：Hang Mugs（诊断最早碰撞根因，离散绕柱消除掉落）</h3>
     <div class="prose">
-      <p>早期版本曾反复调整杯柄套上挂钩的最后一段轨迹。智能体通过失败回放定位到真正根因其实发生在更早阶段：机械臂摆动转移途中，杯身撞上了杯架中央立柱而被碰落。加入简洁的净空检测——当直连转弯路径过于贴近立柱时自动绕行外侧路径点——直接将中途掉落次数从 37 降至 0，标准模式得分从 74.7 跃升至 89.3，在 RoboDojo Verified v1.1 上达到 90.5。</p>
+      <p>早期版本曾反复微调杯柄套上挂钩的末端轨迹；智能体通过失败回放定位到真正根因发生在更早阶段：摆臂转移途中杯身擦碰了中央立柱。加入净空检测并自动绕行外侧路径点后，中途掉落次数直接从 <b>37 降至 0</b>，标准模式得分跃升至 <b>90.5</b>。</p>
     </div>
     <div class="pair">
       <figure><div class="vhead"><span>加入绕行策略前</span><span class="sc">40 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_fail.mp4" poster="assets/hang-mugs/episode_0000018_cam_head_fail.jpg" muted playsinline controls preload="metadata" aria-label="Hang Mugs 绕行前顶视画面"></video></figure>
@@ -757,91 +1015,18 @@ footer p + p{margin-top:8px}
     </div>
     <div class="pairbar"><span>同一初始布局（顶视视角）。转向第二个挂钩时，新版程序识别到直连路径逼近立柱，主动走更宽的外侧弧线完成挂杯。</span><button class="vbtn" type="button" data-play>从头同步播放</button></div>
   </div>
-</section>
-
-<!-- 03 SIM LAB -->
-<section class="sec" id="lab" aria-labelledby="lab-h">
-  <span class="kicker">03 · 仿真实验室</span>
-  <h2 id="lab-h">利用仿真特权，发现可直接迁移至真机的通用技能</h2>
-  <div class="prose">
-    <p>乍看之下，将回合精确回滚到接触瞬间、或从同一状态并发重放上百次反事实尝试，似乎是真机无法拥有的“仿真特权”。在端到端神经网络训练中，依赖仿真特权往往适得其反——因为仿真器的渲染与接触伪影会被编码进黑盒权重里。但对于智能体编写的显式代码策略，这种结构性的 Sim-to-Real 鸿沟小得多。</p>
-    <p>由于最终部署的程序只读取标定后的 RGB 图像与关节状态，我们可以充分将离线仿真状态回滚当作高速、零磨损的“技能工厂”：让编程智能体系统性地探索不同几何形状该如何抓取、双臂如何配合交接，以及轨迹如何避障并闭环校验。走出仿真器的不是绑定仿真物理引擎的黑盒权重，而是可直接迁移到真实硬件的显式操作技能。</p>
-  </div>
-
-  <div class="probes">
-    <article class="probe">
-      <div class="art">
-        <svg class="dg" viewBox="0 0 280 132" role="img" aria-label="参数扫描成功率曲线：在宽阔的成功平台上选取中心点">
-          <rect class="reach" x="104" y="22" width="92" height="88" opacity=".8"/>
-          <line class="ax" x1="24" y1="110" x2="268" y2="110"/>
-          <line class="ax" x1="24" y1="18" x2="24" y2="110"/>
-          <path class="l1" d="M28 104 C62 104 70 34 104 34 L196 34 C230 34 238 104 266 104"/>
-          <line class="ln hair" x1="150" y1="34" x2="150" y2="110"/>
-          <circle class="surf" cx="150" cy="34" r="7"/><circle class="dot" cx="150" cy="34" r="5"/>
-          <text class="k c" x="150" y="14">宽阔成功平台</text>
-          <text class="k e" x="268" y="127">物理参数 →</text>
-          <text class="k" x="24" y="127">成功率 ↑</text>
-        </svg>
-      </div>
-      <div class="txt">
-        <h3>参数扫描（Parameter Sweeps）</h3>
-        <p>回滚到接触前状态，单变量扫描控制器参数并选取宽阔成功平台的中心值，避免过拟合边界点。已用于螺丝每圈下压进给量与杯架绕行安全裕度。</p>
-      </div>
-    </article>
-    <article class="probe">
-      <div class="art">
-        <svg class="dg" viewBox="0 0 280 132" role="img" aria-label="从同一保存状态分叉出四条候选策略，一条成功三条失败">
-          <path class="ghost" d="M40 66 C120 66 140 22 228 22"/>
-          <path class="ghost" d="M40 66 C120 66 140 88 228 88"/>
-          <path class="ghost" d="M40 66 C120 66 140 114 228 114"/>
-          <path class="l1" d="M40 66 C120 66 140 55 228 55"/>
-          <line class="no" x1="236" y1="16" x2="248" y2="28"/><line class="no" x1="248" y1="16" x2="236" y2="28"/>
-          <line class="no" x1="236" y1="82" x2="248" y2="94"/><line class="no" x1="248" y1="82" x2="236" y2="94"/>
-          <line class="no" x1="236" y1="108" x2="248" y2="120"/><line class="no" x1="248" y1="108" x2="236" y2="120"/>
-          <circle class="ok" cx="242" cy="55" r="9"/><path class="ok-t" d="M237.5 55.5 l3 3 l5.5 -6"/>
-          <circle class="surf" cx="34" cy="66" r="9"/><circle cx="34" cy="66" r="7" style="fill:var(--ink)"/>
-          <text class="k" x="10" y="96">回滚</text><text class="k" x="10" y="109">状态</text>
-        </svg>
-      </div>
-      <div class="txt">
-        <h3>反事实重放（Counterfactual Replays）</h3>
-        <p>从同一存档状态并行评估多种候选抓法或推动策略。在受控 <i>Push T</i> 实验中，粗推加慢速微调两段策略在留出布局上达到 99.6%，高于同期 RL 基线的 97.8%。</p>
-      </div>
-    </article>
-  </div>
-
-  <ul class="strip" aria-label="仿真实验核心成果">
-    <li><b class="num">0</b><span>部署的强化学习黑盒策略数量</span></li>
-    <li><b class="num">+5.02</b><span>15 轮仿真实验带来的基准提分（81.01 → 86.03）</span></li>
-    <li><b class="num">2.05–3.43 h</b><span>自主代码演进首版耗时（含仿真与编码，对比 2M 步 RL 需 5.0–7.5 h）</span></li>
-  </ul>
-
-  <aside class="note insight" aria-labelledby="ins-h">
-    <span class="note-k">受控对照实验 · Push T 与多阶段任务</span>
-    <h3 id="ins-h">在同任务仿真对照中，自主代码演进在耗时、训练消耗与真机可迁移性上更具优势</h3>
-    <div class="vs" role="group" aria-label="Push T 同任务对照：RL 基线对比自主代码演进">
-      <div class="vs-c rl"><span class="vs-l">Push T 对照实验 · RL 基线</span><b class="num">5.0–7.5 h</b><p>跑完约 200 万环境步（约 13,000 个训练回合，Push T 6 轮共 33,000 次推动交互）的端到端训练耗时，在对照留出布局上达到 97.8% 成功率。</p></div>
-      <div class="vs-x" aria-hidden="true">vs.</div>
-      <div class="vs-c code"><span class="vs-l">Push T 对照实验 · 自主代码演进</span><b class="num">2.05–3.43 h</b><p>首版自主演进总耗时（含仿真验证与智能体编码，Push T 对照仅 ~320 回合），在同组留出布局上达到 99.6%（v1.1 基准得分：标准 92.0 / 随机 93.3）。</p></div>
-    </div>
-    <p><b>真实耗时与训练消耗优势。</b>单纯对比交互回合数（约 13,000 回合 / 200 万步 vs. ~320 回合）容易忽略 RL 并发步进与智能体离线推理的单步耗时差；但按端到端墙钟时间核算，自主代码演进（含仿真评估与编码迭代）完成首版仅需 <b>2.05–3.43 小时</b>，而同环境下 RL 跑完 200 万环境步需 <b>5.0–7.5 小时</b>，且无需持续占用高负载长训算力。在 <i>Push T</i> 对照中，编程智能体直接从失败轨迹定位过冲，写出显式的“粗推+慢调”两段策略，在同一留出测试集上取得 99.6%（RL 为 97.8%）；同样在单杯抓取任务上，残差 RL 经 256 万环境步从 78% 提升至 93.3%，而轨迹诊断修正抓取几何后达到 99.7%。</p>
-    <p><b>长程任务中的离散策略跃迁。</b>在更长、接触更敏感的多阶段任务上，逐步探索噪声（在我们的 RL 基线中累计高达 3300 万环境步与 156 万残差转移）容易将物体从平行夹爪中震落，且难以发现新的离散结构策略（如绕过杯架立柱、提前预判传送带目标）；而受控仿真重放仅用数百回合即带来 +14 至 +48 分的提升。</p>
-    <p><b>RL 难以直接 Sim-to-Real 迁移，而白盒代码技能可审计、可校准。</b>强化学习策略在百万级仿真步中极易隐式过拟合仿真器的接触动力学、摩擦参数、执行器延迟与渲染外观——在缺乏重度域随机化与高保真动力学对齐时，黑盒权重很难稳定迁移至真实机械臂，真机出现偏差也难以定位修正。相比之下，自主演进产出的是基于标定运动学、几何约束与闭环守护的显式代码模块，既能跨任务直接复用，又可在真机部署时按物理标定参数透明微调，大幅降低 Sim-to-Real 迁移门槛。</p>
-    <ul class="skills" aria-label="共享技能库示例">
-      <li>主动腕部视角</li><li>无碰撞避障弧线</li><li>接触守护检测</li><li>双臂空中交接</li>
-    </ul>
-  </aside>
 
   <div class="case">
-    <h3>改进前后对比：Push T</h3>
+    <h3>进化案例二：Push T（首版 2.05–3.43 h 演化“粗推+慢调”达 99.6%，耗时更短且反超 2M 步 RL）</h3>
     <div class="pair">
-      <figure><div class="vhead"><span>改进前</span><span class="sc">0 / 100</span></div><video src="assets/push-t/V2R-s112-10.mp4" poster="assets/push-t/V2R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T 改进前留出测试布局"></video></figure>
-      <figure><div class="vhead"><span>改进后</span><span class="sc win">100 / 100</span></div><video src="assets/push-t/V3R-s112-10.mp4" poster="assets/push-t/V3R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T 改进后同一留出测试布局"></video></figure>
+      <figure><div class="vhead"><span>改进前（单次开环直推）</span><span class="sc">0 / 100</span></div><video src="assets/push-t/V2R-s112-10.mp4" poster="assets/push-t/V2R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T 改进前留出测试布局"></video></figure>
+      <figure><div class="vhead"><span>改进后（预留余量 + 重观测微推）</span><span class="sc win">100 / 100</span></div><video src="assets/push-t/V3R-s112-10.mp4" poster="assets/push-t/V3R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T 改进后同一留出测试布局"></video></figure>
     </div>
     <div class="pairbar"><span>同一留出测试布局。旧版单次推动直接过冲且无法挽回；新版主动提前留出余量、重新观测，再以慢速微推精准到位。</span><button class="vbtn" type="button" data-play>从头同步播放</button></div>
   </div>
+
   <div class="case">
-    <h3>改进前后对比：Put Bottles into Dustbin</h3>
+    <h3>进化案例三：Put Bottles into Dustbin（外侧安全弧线保护直立干扰物）</h3>
     <div class="pair">
       <figure><div class="vhead"><span>未校验高位路径</span><span class="sc">25 / 100</span></div><video src="assets/bottle-routes/V3R.mp4" poster="assets/bottle-routes/V3R.jpg" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 高位路径碰倒瓶子"></video></figure>
       <figure><div class="vhead"><span>安全外侧绕行弧线</span><span class="sc win">100 / 100</span></div><video src="assets/bottle-routes/V4R.mp4" poster="assets/bottle-routes/V4R.jpg" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 外侧绕行全部入桶"></video></figure>
@@ -850,223 +1035,14 @@ footer p + p{margin-top:8px}
   </div>
 </section>
 
-<!-- 04 RESULTS -->
-<section class="sec" id="results" aria-labelledby="res-h">
-  <span class="kicker">04 · 基准测试</span>
-  <h2 id="res-h">全量基准表现与 RGB 视觉精密操作</h2>
-
-  <div class="charts">
-    <figure>
-      <div class="fig-h"><h3>RoboDojo-Sim 基准对比</h3><small>四大套件均值 · 34 项任务 · 得分与完全成功率</small></div>
-      <ol class="hb" id="prog" aria-label="各系统平均分对比"></ol>
-      <figcaption>所有柱条均按统一四套件 RoboDojo-Sim Agent Track 口径（Generalization、Precision、Long-Horizon、Memory，34 项任务 / 46 组配置）直接对比。Leap OS Preview 取得 <b>90.91</b>（完全成功率 <b>86.6%</b>），得分超过 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim 公开榜单</a>上所有已发布方案（最高公开条目 HexaShell* 为 89.80）。本报告数据由官方 RoboDojo-Sim Verified (v1.1) 评测器测得；与公开榜单标注 <code>* Rules differ</code> 的 Agent* 方案类似，我们的离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</figcaption>
-    </figure>
-
-    <figure>
-      <div class="fig-h"><h3>全部 34 项任务分套件得分</h3><small>LEAP OS PREVIEW · 四套件均值 90.91（86.6% 完全成功）</small></div>
-      <ol class="hb cat" id="cats" aria-label="各任务套件平均分"></ol>
-    </figure>
-
-    <div class="belief">
-      <div class="fig-h"><h3>RGB 视觉精密操作：冻结 SAM 3、主动视觉与白盒几何</h3><small>8 项精细任务 · RGB 视觉 + 本体关节与标定 · 无深度相机 / 无物体网格</small></div>
-      <div class="prose">
-        <p><b>无深度相机与物体网格下的系统级精密操作。</b>具身学习领域常认为显式代码策略难以仅靠 RGB 视觉完成精细装配，必须依赖端到端视觉运动网络。在 Leap OS Preview 中，视觉输入仅为三路 RGB 相机（顶视与双腕部，无深度图、无 CAD 网格），配合机器人本体关节状态、相机标定与运动学模型。在 34 项基准任务上，系统整体取得 <b>90.91</b>，在 8 项精细（Precision）任务上取得 <b>94.0</b>（93.1% 完全成功率），对比公开 VLA 基线 Era0 的 43.26（36.1% 成功率）与 π0.5 的 12.40。由于这是跨架构的系统级对比而非单因素视觉消融，我们的设计假设是：保持 SAM 3 冻结有助于保留大规模图文对比与掩码预训练习得的开放场景分割表征，避免其被窄域、低维的动作监督信号所覆盖。</p>
-        <p><b>实测 <span class="nw">9–47&nbsp;mm</span> 的纯 RGB 几何误差，与按需主动视觉。</b>即便在标定良好的仿真环境中，不含深度与网格的纯 RGB 轮廓仍存在厘米级误差：离线对照仿真真值测得，单顶视图存在 <span class="nw">9–20&nbsp;mm</span> 中心位置中位数误差（凹形碗达 <span class="nw">20.0&nbsp;mm</span>），杂乱小物件达 <span class="nw">11–25&nbsp;mm</span>；单正面腕部视角会沿视线方向将竖直瓶体拉长 <span class="nw">30–47&nbsp;mm</span>；透明玻璃管跨三视角仍残留 <span class="nw">7.6–11&nbsp;mm</span> 掩码边界漂移（中位数 <span class="nw">7.6&nbsp;mm</span>，90 分位 <span class="nw">10.9&nbsp;mm</span>）；锤子与扳手的视觉质心也与真实重心相差 <span class="nw">9–16&nbsp;mm</span>，提起后会引发 <span class="nw">30–80&nbsp;mm</span> 末端摆动。Leap OS Preview 采用智能体规划的<b>主动视觉</b>：先以快速顶视完成粗路径规划，再按需将腕部相机无碰撞贴近钥匙孔、充电口、螺丝头、碗沿等精细目标数厘米处，通过正运动学与手眼标定重建多视角 3D 几何，在仿真真值核验中将不透明目标对齐误差按需压低至 <span class="nw">0.2–1.2&nbsp;mm</span>。</p>
-        <p><b>残余厘米级误差为何很少影响成功率。</b>对于多视角也无法消除的 <span class="nw">8–25&nbsp;mm</span> 误差（玻璃折射、遮挡、偏心重心），显式代码依靠柔顺力学与闭环校验将其吸收，而非开环回放坐标：圆柱件在夹紧前先经指尖自定心，提起工具后在手中重新观测实际倾角再执行交接或放置，夹爪宽度与关节堵转守护一旦检测到异常，即刻触发重新观测与重试。因此 <i>Insert Tubes</i> 即便存在 <span class="nw">8–11&nbsp;mm</span> 玻璃管误差仍取得 <b>99.6</b> 分（99.3% 成功率），<i>Fasten Screws</i> 达到 <b>96.7</b> 分（93.3% 成功率），Precision 套件均值达 <b>94.0</b>；在 <i>Hang Mugs</i> 上将运行期估计替换为真值手内位姿，130 次挂杯中也仅改变 <span class="nw">2–6</span> 次结果。</p>
-      </div>
-      <ul class="strip" style="margin-top:26px;padding-block:20px" aria-label="对照仿真真值测得的 RGB 3D 感知误差与主动视觉收敛">
-        <li><b class="num">9–47&nbsp;mm</b><span>对照仿真真值测得的 RGB 轮廓误差：单视角/杂乱场景 <span class="nw">9–25&nbsp;mm</span>、单射线拉伸 <span class="nw">30–47&nbsp;mm</span>、工具质心偏移 <span class="nw">9–16&nbsp;mm</span></span></li>
-        <li><b class="num">0.2–1.2&nbsp;mm</b><span>按需主动视觉（真值核验）：腕部相机近景侧视 + 顶视重建，将不透明目标对齐误差压缩至 <span class="nw">0.6–1.2&nbsp;mm</span>（螺丝轴向 <span class="nw">0.13–0.37&nbsp;mm）</span></span></li>
-        <li><b class="num">99.6 / 100</b><span>闭环误差吸收：即便透明玻璃管存在 <span class="nw">7.6–11&nbsp;mm</span> 掩码漂移，接触守护与重试策略仍达 99.3% 成功率</span></li>
-      </ul>
-      <div class="vs" style="margin-top:22px" role="group" aria-label="Precision 套件系统级对比：公开最强 VLA 对比 Leap OS Preview">
-        <div class="vs-c rl"><span class="vs-l">公开最强 VLA · <span style="text-transform:none">Era0</span>（Precision 套件）</span><b class="num">43.26</b><p>端到端 VLA 在 8 项精细操作任务上的公开表现（完全成功率 36.1%；π0.5 为 12.40）。</p></div>
-        <div class="vs-x" aria-hidden="true">vs.</div>
-        <div class="vs-c code"><span class="vs-l">Leap OS Preview · SAM 3 + 主动视觉</span><b class="num">94.0</b><p>冻结 SAM 3 分割、主动腕部近景、标定 3D 几何与闭环守护的系统级组合（完全成功率 93.1%）。</p></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="fig-h"><h3>全部 46 组任务配置明细</h3><small>四大套件 34 项任务 · 12 项泛化任务同时评测标准（Standard）与随机（Random）模式</small></div>
-      <div class="ctl">
-        <div role="group" aria-label="按套件筛选" id="catfilter"><span class="lbl">套件</span></div>
-        <div role="group" aria-label="排序方式" id="sorter"><span class="lbl">排序</span></div>
-      </div>
-      <ol class="board" id="board" aria-label="任务配置得分榜单"></ol>
-      <div class="boardfoot"><span id="count" aria-live="polite"></span><button class="vbtn" type="button" id="more" aria-expanded="false" aria-controls="board">展开全部 46 组配置 ▾</button></div>
-    </div>
-  </div>
-</section>
-
-<!-- 05 OFFLINE -->
-<section class="sec" id="offline" aria-labelledby="off-h">
-  <span class="kicker">05 · 为何离线编译</span>
-  <h2 id="off-h">高速、低成本的实时执行</h2>
-  <div class="prose">
-    <p>离线代码演进将编程智能体的高频调用移出控制环，开发成本由后续执行次数分摊，使运行期保持<b>高速且低成本</b>。这一点在自带物理节拍的动态任务上尤为重要：当在线智能体花数秒等待云端模型响应时，传送带上的移动目标早已离开工作区；而本地视觉关键帧（SAM 3）叠加连续关节控制可在可达窗口内稳准拦截目标。</p>
-  </div>
-
-  <figure class="fig">
-    <div class="panel timing">
-      <h3>移动传送带任务上的控制环时序对比示意图</h3>
-      <svg class="dg" style="max-width:760px;margin-inline:auto" viewBox="0 0 520 250" role="img" aria-labelledby="d3b-t d3b-d">
-        <title id="d3b-t">动态任务控制时序图</title>
-        <desc id="d3b-d">6 秒传送带时序对比。目标在 1 至 2.5 秒内处于可达窗口。在线智能体花费近 3 秒模型思考，出手时目标已错过；Leap OS Preview 通过短时本地视觉关键帧与逐帧关节控制在窗口内稳准抓取。</desc>
-        <rect class="reach" x="188" y="40" width="96" height="164"/>
-        <text class="k c" x="236" y="32">目标可达窗口</text>
-
-        <text class="t2" x="0" y="86">在线</text>
-        <text class="t2" x="0" y="104">智能体</text>
-        <rect class="think" x="128" y="72" width="167" height="40" rx="3"/>
-        <text class="s2 c" x="211" y="96">模型推理等待</text>
-        <rect class="act" x="297" y="72" width="22" height="40" rx="3"/>
-        <rect class="think" x="321" y="72" width="154" height="40" rx="3"/>
-        <text class="s2 c" x="398" y="96">模型推理等待</text>
-        <rect class="act" x="477" y="72" width="11" height="40" rx="2"/>
-        <line class="no" x1="302" y1="52" x2="312" y2="62"/><line class="no" x1="312" y1="52" x2="302" y2="62"/>
-        <text class="k" x="320" y="62">目标已移出</text>
-
-        <text class="t2" x="0" y="168">Leap OS</text>
-        <text class="t2" x="0" y="186">Preview</text>
-        <rect class="key" x="129" y="150" width="23" height="14" rx="2"/>
-        <rect class="key" x="309" y="150" width="23" height="14" rx="2"/>
-        <rect x="128" y="170" width="360" height="18" rx="3" fill="url(#steps)"/>
-        <line class="ln hair" x1="232" y1="149" x2="232" y2="192" style="stroke:var(--ink)"/>
-        <circle class="ok" cx="232" cy="140" r="9"/><path class="ok-t" d="M227.5 140.5 l3 3 l5.5 -6"/>
-        <text class="k c" x="232" y="127">稳准捕获</text>
-
-        <line class="ax" x1="128" y1="214" x2="488" y2="214"/>
-        <g class="k c">
-          <text class="k c" x="128" y="232">0 s</text><text class="k c" x="188" y="232">1</text><text class="k c" x="248" y="232">2</text><text class="k c" x="308" y="232">3</text><text class="k c" x="368" y="232">4</text><text class="k c" x="428" y="232">5</text><text class="k c" x="488" y="232">6 s</text>
-        </g>
-        <defs>
-          <pattern id="steps" width="6" height="18" patternUnits="userSpaceOnUse" x="128"><rect width="4.5" height="18" style="fill:var(--s1)"/></pattern>
-        </defs>
-      </svg>
-      <div class="legend" aria-hidden="true">
-        <span><i style="background:color-mix(in srgb,var(--s2) 18%,transparent);border:1px solid var(--s2)"></i>模型推理等待</span>
-        <span><i style="background:var(--s2)"></i>动作触发</span>
-        <span><i style="background:var(--paper);border:1.5px solid var(--s1)"></i>本地视觉关键帧（约 0.4 s）</span>
-        <span><i style="background:repeating-linear-gradient(to right,var(--s1) 0 4px,transparent 4px 6px)"></i>连续逐帧关节控制</span>
-      </div>
-      <figcaption>控制环时序对比示意（非同硬件实测延迟基准）：本地视觉关键帧叠加连续关节控制，使动作响应保持在传送带可达窗口内。</figcaption>
-    </div>
-  </figure>
-</section>
-
-<!-- 06 SIM-TO-REAL -->
-<section class="sec" id="sim2real" aria-labelledby="s2r-h">
-  <span class="kicker">06 · 真机迁移（Sim-to-Real）</span>
-  <h2 id="s2r-h">在真实硬件上验证模块化架构</h2>
-  <div class="prose">
-    <p>由于 Leap OS Preview 程序仅依赖真实机器人常规观测——RGB 相机、关节位置、夹爪宽度与标定运动学——高层离散操作逻辑得以与各工位的本地物理标定解耦，无需为每个工位重训黑盒端到端网络。下面通过 UR12e 精密装配真机案例展示该架构，并简要说明同一套智能体技能演进流程如何落地至物流打包场景。</p>
-  </div>
-
-  <figure class="fig">
-    <svg class="dg wide" viewBox="0 0 1000 400" role="img" aria-labelledby="d4-t d4-d">
-      <title id="d4-t">双层 Sim-to-Real 迁移架构</title>
-      <desc id="d4-d">上层离散任务逻辑零重写直接迁移，包括任务编排、主动视角、抓法选择、无碰撞避障弧线与阶段视觉校验；中间为硬件接口与标定层；下层仅在真机本地做短暂参数标定。</desc>
-      <rect class="layer-up" x="1" y="1" width="998" height="168" rx="14"/>
-      <text class="k ka" x="28" y="36">直接迁移 · 无需重写代码</text>
-      <text class="s e" x="972" y="36">离散任务逻辑与技能层</text>
-      <rect class="box acc" x="28" y="62" width="179" height="80" rx="9"/>
-      <text class="t2 c" x="117.5" y="97">任务阶段编排</text>
-      <text class="s2 c" x="117.5" y="118">双臂与多阶段时序</text>
-      <rect class="box acc" x="219" y="62" width="179" height="80" rx="9"/>
-      <text class="t2 c" x="308.5" y="97">主动腕部视角</text>
-      <text class="s2 c" x="308.5" y="118">无碰撞近景观测位姿</text>
-      <rect class="box acc" x="410" y="62" width="180" height="80" rx="9"/>
-      <text class="t2 c" x="500" y="97">抓取构型选择</text>
-      <text class="s2 c" x="500" y="118">侧抓与颈部捏取切换</text>
-      <rect class="box acc" x="602" y="62" width="179" height="80" rx="9"/>
-      <text class="t2 c" x="691.5" y="97">无碰撞避障弧线</text>
-      <text class="s2 c" x="691.5" y="118">自动绕过工位障碍物</text>
-      <rect class="box acc" x="793" y="62" width="179" height="80" rx="9"/>
-      <text class="t2 c" x="882.5" y="97">视觉后置校验</text>
-      <text class="s2 c" x="882.5" y="118">分阶段闭环确认</text>
-
-      <line class="ax" x1="200" y1="170" x2="200" y2="188" style="stroke-width:2"/>
-      <line class="ax" x1="500" y1="170" x2="500" y2="188" style="stroke-width:2"/>
-      <line class="ax" x1="800" y1="170" x2="800" y2="188" style="stroke-width:2"/>
-      <rect class="iface" x="1" y="188" width="998" height="40" rx="20"/>
-      <text class="iface-t c" x="500" y="212.5">硬件抽象接口与标定层</text>
-      <line class="ax" x1="200" y1="228" x2="200" y2="246" style="stroke-width:2"/>
-      <line class="ax" x1="500" y1="228" x2="500" y2="246" style="stroke-width:2"/>
-      <line class="ax" x1="800" y1="228" x2="800" y2="246" style="stroke-width:2"/>
-
-      <rect class="layer-lo" x="1" y="246" width="998" height="152" rx="14"/>
-      <text class="k" x="28" y="280">真机本地快速重新标定</text>
-      <text class="s e" x="972" y="280">真机短时扫描校准</text>
-      <rect class="box" x="28" y="298" width="306" height="76" rx="9"/>
-      <text class="t2 c" x="181" y="331">相机与工位坐标系</text>
-      <text class="s2 c" x="181" y="352">外参、手眼标定与桌面平面</text>
-      <rect class="box" x="347" y="298" width="306" height="76" rx="9"/>
-      <text class="t2 c" x="500" y="331">机械臂速度与伺服延迟</text>
-      <text class="s2 c" x="500" y="352">关节跟踪响应与速度上限</text>
-      <rect class="box" x="666" y="298" width="306" height="76" rx="9"/>
-      <text class="t2 c" x="819" y="331">毫米级接触阈值</text>
-      <text class="s2 c" x="819" y="352">夹爪零偏、插深与释放高度</text>
-    </svg>
-    <svg class="dg narrow" viewBox="0 0 380 654" role="img" aria-labelledby="d4n-t">
-      <title id="d4n-t">双层 Sim-to-Real 迁移架构：上层逻辑直接迁移，下层物理参数本地标定。</title>
-      <rect class="layer-up" x="1" y="1" width="378" height="348" rx="14"/>
-      <text class="k ka" x="20" y="30">直接迁移 · 无需重写代码</text>
-      <rect class="box acc" x="20" y="48" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="70">任务阶段编排</text><text class="s2" x="36" y="87">双臂与多阶段执行顺序</text>
-      <rect class="box acc" x="20" y="106" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="128">主动腕部视角</text><text class="s2" x="36" y="145">无碰撞近景观测位姿</text>
-      <rect class="box acc" x="20" y="164" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="186">抓取构型选择</text><text class="s2" x="36" y="203">侧抓与颈部捏取切换</text>
-      <rect class="box acc" x="20" y="222" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="244">无碰撞避障弧线</text><text class="s2" x="36" y="261">自动绕过工位障碍物</text>
-      <rect class="box acc" x="20" y="280" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="302">视觉后置校验</text><text class="s2" x="36" y="319">分阶段闭环确认</text>
-      <rect class="iface" x="1" y="366" width="378" height="36" rx="18"/>
-      <text class="iface-t c" x="190" y="388.5" style="font-size:11px">硬件抽象接口与标定层</text>
-      <rect class="layer-lo" x="1" y="418" width="378" height="234" rx="14"/>
-      <text class="k" x="20" y="448">真机本地快速重新标定</text>
-      <rect class="box" x="20" y="466" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="488">相机与工位坐标系</text><text class="s2" x="36" y="505">外参、手眼标定与桌面平面</text>
-      <rect class="box" x="20" y="524" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="546">机械臂速度与伺服延迟</text><text class="s2" x="36" y="563">关节跟踪响应与速度上限</text>
-      <rect class="box" x="20" y="582" width="340" height="50" rx="8"/>
-      <text class="t2" x="36" y="604">毫米级接触阈值</text><text class="s2" x="36" y="621">夹爪零偏、插深与释放高度</text>
-    </svg>
-  </figure>
-
-  <div class="case" aria-labelledby="fast-h">
-    <div class="fig-h"><h3 id="fast-h">真机案例：精密紧固件装配</h3><small>单臂 · UR12e · 三路 RGB 相机</small></div>
-    <div class="prose">
-      <p>同样的双层架构应用于 UR12e 机械臂与平行夹爪的精密工业紧固件装配：由两路侧方三脚架相机与一路腕部 RGB 相机观测，视觉感知定位治具与紧固件，随后标定几何、解析逆运动学与带条件检查的闭环规划器依次完成抓取、搬运、对准与压装。</p>
-      <p>仿真工位与 UR12e 真实工位共享同一套上层程序，仅下层本地标定参数不同。在配套的仿真自标定评测中（140 组带侧相机外参扰动回合），基于 12 个工装特征点的多视角 PnP 自标定将中位相机误差由名义外参的 <span class="nw">19.6&nbsp;mm / 1.83°</span> 降至 <span class="nw">1.2&nbsp;mm / 0.11°</span>，工装定位中位误差控制在 <span class="nw">0.14&nbsp;mm</span> 以内；24 组仿真评估全部实现零保护性停机、零关节限位触发。</p>
-    </div>
-    <div class="s2r-stack feature">
-      <figure class="s2r-main"><div class="vhead"><span>真实硬件 · UR12e 物理工位</span><span class="sc">1× 原速</span></div><video src="assets/sim2real/fastener_real.mp4" poster="assets/sim2real/fastener_real.jpg" muted loop playsinline controls preload="metadata" aria-label="UR12e 真机精密紧固件装配（1 倍原速），画面含左、右、腕部与对应仿真小窗"></video></figure>
-    </div>
-    <div class="pairbar"><span>UR12e 真实工位（1× 原速）。右下角小窗为对应的仿真执行画面；真机运行同一套上层程序，仅本地外参与接触阈值重新标定。本演示由团队成员在机器人黑客松中沿用同一套 Leap OS 流程完成硬件概念验证（PoC），体现了该方案在真实硬件上的快速复现与落地能力。</span></div>
-  </div>
-
-  <div class="case" aria-labelledby="slots-h">
-    <div class="fig-h"><h3 id="slots-h">物流落地示例：双臂纸箱打包</h3><small>物流场景 · 智能体演进技能</small></div>
-    <div class="prose">
-      <p>同一套离线 Robot-Use Agent 流程可直接落地到高频物流打包场景（如双臂快递纸箱折盖合箱）。无需针对每种箱型手工编写脆弱轨迹，智能体将打包拆解为可复用技能——基于 RGB 视觉定位纸箱几何与翻盖状态，双臂协同先向内折合两侧小盖，再由一臂按压固定远端大盖、另一臂扫折近端大盖完成合箱——并在仿真中自主演进接近弧线与接触裕度。演进完成后，编译出的技能可在物流工位高速、低成本运行，仅需简短本地标定即可部署到不同仓配产线。</p>
-    </div>
-  </div>
-
-  <aside class="note roadmap" aria-labelledby="hw-h">
-    <span class="badge-m">硬件验证范围 · LEAP OS</span>
-    <p id="hw-h"><b>真机验证范围。</b>本报告的真实硬件演示为上述 UR12e 精密紧固件装配黑客松概念验证（PoC）；包括物流打包在内的更多双臂真机基准评测将在 Leap OS 正式版路线图中陆续推出。</p>
-  </aside>
-</section>
-
-<!-- 07 OPEN FRONTIERS -->
+<!-- 05 OPEN FRONTIERS -->
 <section class="sec" id="limits" aria-labelledby="lim-h">
-  <span class="kicker">07 · 能力边界与开放前沿</span>
+  <span class="kicker">05 · 能力边界与开放前沿</span>
   <h2 id="lim-h">已知局限与三大开放前沿</h2>
   <div class="prose">
-    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了离线技能演进架构。当前在密集杂乱与超长程任务上表现仍不均衡（例如 <i>Organize Table</i> 71.5 分 / 24.0% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分），迈向更开放的真实场景仍有三大核心前沿。</p>
+    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了代码空间的离线技能演进架构。当前在密集杂乱与超长程任务上表现仍不均衡（例如 <i>Organize Table</i> 71.5 分 / 24.0% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分），迈向更开放的真实场景仍有三大核心前沿。</p>
   </div>
-  <div class="limits" style="margin-top:32px">
+  <div class="limits">
     <ol>
       <li><span><b>动态人机共融环境下的瞬时响应。</b>当前编译程序面向结构化工位，通过条件检查与恢复分支处理异常。当环境在运动中途发生突变——例如人员伸手进入工作区或容器被实时移动——需要将可中断的底层条件反射与选择性在线重规划深度结合。</span></li>
       <li><span><b>多智能体与多机系统的异步协同。</b>单程序内的确定性工作空间锁足以协调单台双臂工位，但面向开放多机器人团队与人机协作，还需要更高层的协同机制，使独立运行的策略在局部可观测条件下共享状态并异步协商。</span></li>
@@ -1115,6 +1091,14 @@ footer p + p{margin-top:8px}
     fig.addEventListener('mousemove', startPlay);
   });
 
+  document.querySelectorAll('[data-jump-play]').forEach(link => {
+    link.addEventListener('click', () => {
+      const target = document.getElementById('ur12e-demo');
+      const v = target && target.querySelector('video');
+      if (v) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); }
+    });
+  });
+
   /* tooltip */
   const tip = document.getElementById('tip');
   function place(x, y) {
@@ -1133,14 +1117,14 @@ footer p + p{margin-top:8px}
 
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  /* 4-suite comparison chart (34 tasks / 46 configs) */
+  /* 4-suite comparison chart (34 tasks / 46 configs, sorted descending by score) */
   const PROG = [
-    ['WorldScape-R²SI', 'Manifold AI · 合规 Agent', 45.93, 37.31, 'ext'],
-    ['Era0', 'RobotEra · 公开最强 VLA', 49.75, 43.44, 'ext'],
-    ['SOLVE*', 'NVIDIA · Agent*', 79.50, 74.96, 'ext'],
-    ['Mibot-RUA*', '小米机器人 · Agent*', 83.95, 79.33, 'ext'],
-    ['HexaShell*', 'HexaFuture · 最高公开 Agent*', 89.80, 87.52, 'ext'],
     ['Leap OS Preview（本方案）', 'RoboDojo-Sim Verified (v1.1) · 34 项任务', 90.91, 86.60, ''],
+    ['HexaShell*', 'HexaFuture · 最高公开 Agent*', 89.80, 87.52, 'ext'],
+    ['Mibot-RUA*', '小米机器人 · Agent*', 83.95, 79.33, 'ext'],
+    ['SOLVE*', 'NVIDIA · Agent*', 79.50, 74.96, 'ext'],
+    ['Era0', 'RobotEra · 公开最强 VLA', 49.75, 43.44, 'ext'],
+    ['WorldScape-R²SI', 'Manifold AI · 合规 Agent', 45.93, 37.31, 'ext'],
   ];
   const REF = 89.80;
   const prog = document.getElementById('prog');

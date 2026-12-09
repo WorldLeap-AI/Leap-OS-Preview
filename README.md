@@ -2,7 +2,7 @@
 
 **Leap-OS Preview is WorldLeap’s Robot-Use Agent for general-purpose manipulation.** An offline coding agent develops and refines executable robot skills. During an episode, frozen Python programs combine RGB perception, calibrated geometry, and feedback control to command an ARX X5 dual-arm robot.
 
-[Technical report (中文)](http://117.23.60.82:18092/zh.html) · [Evaluation summary](eval_result/RoboDojo/_summary.md) · [Raw results](eval_result/RoboDojo) · [XPolicyLab integration](https://github.com/XPolicyLab/XPolicyLab/pull/284)
+[Technical report (EN)](http://117.23.60.82:18092/) · [中文报告](http://117.23.60.82:18092/zh.html) · [Evaluation summary](eval_result/RoboDojo/_summary.md) · [Raw results](eval_result/RoboDojo) · [XPolicyLab integration](https://github.com/XPolicyLab/XPolicyLab/pull/284)
 
 ## How it works
 
@@ -10,7 +10,7 @@
 
 **Online execution.** The evaluator loads a frozen bundle for the requested task. Inside that bundle, the runtime matches the instruction to a prewritten workflow. The workflow uses head and wrist RGB, joint state, end-effector poses, and calibrated robot and camera geometry to emit joint targets and gripper commands. Frozen SAM 3 provides segmentation. Some skills also use monocular depth estimated from RGB with Depth Anything V2. The coding agent runs during development, outside the robot’s control loop.
 
-For example, the [Hang Mugs workflow](code_policy/hang_mugs/V4R/rdskills/scripts/hang_mugs.py) routes the mug around the rack’s central post when a direct transfer has insufficient clearance. The [Push T workflow](code_policy/push_T/V5R/rdskills/scripts/push.py) combines coarse pushing with visual re-observation and fine adjustment. The report includes the failure analyses that led to these changes. [Technical report (中文)](http://117.23.60.82:18092/zh.html)
+For example, the [Hang Mugs workflow](code_policy/hang_mugs/V4R/rdskills/scripts/hang_mugs.py) routes the mug around the rack’s central post when a direct transfer has insufficient clearance. The [Push T workflow](code_policy/push_T/V5R/rdskills/scripts/push.py) combines coarse pushing with visual re-observation and fine adjustment. The report includes the failure analyses that led to these changes. [Technical report (EN)](http://117.23.60.82:18092/) · [中文报告](http://117.23.60.82:18092/zh.html)
 
 ## RoboDojo-Sim results
 
@@ -31,18 +31,19 @@ The aggregate weights suite means equally. Values are means and population stand
 | Memory | 95.04 | 94.56% |
 | Open | 91.58 | 86.17% |
 
-These are the archived local results. We requested evaluation as a starred Agent entry because development uses simulator feedback and execution uses task-specific programs prepared offline. The committee determines the official evaluation outcome. The technical report describes an earlier evaluation snapshot. The numbers above come from the committed episode records. [Benchmark protocol](https://robodojo-benchmark.com/leaderboard/protocol?lang=en) · [Per-task and per-seed results](eval_result/RoboDojo/_summary.md)
+These are the archived local results. We requested evaluation as a starred Agent entry because development uses simulator feedback and execution uses task-specific programs prepared offline. The committee determines the official evaluation outcome. Both the technical report and the numbers above match the committed episode records. [Benchmark protocol](https://robodojo-benchmark.com/leaderboard/protocol?lang=en) · [Per-task and per-seed results](eval_result/RoboDojo/_summary.md)
 
-The report also describes a UR12e fastener-assembly hardware proof of concept. This repository packages the ARX X5 simulation policies. The hardware demonstration has its own calibration and evaluation scope. [Hardware demonstration](http://117.23.60.82:18092/zh.html#sim2real)
+The report also describes a UR12e fastener-assembly hardware proof of concept. This repository packages the ARX X5 simulation policies. The hardware demonstration has its own calibration and evaluation scope. [Hardware demonstration (EN)](http://117.23.60.82:18092/#sim2real) · [硬件演示 (中文)](http://117.23.60.82:18092/zh.html#sim2real)
 
 ## Repository contents
 
 | Path | Contents |
 | --- | --- |
-| [`code_policy/<task>/<version>/`](code_policy) | Frozen task bundles, including the workflow in `rdskills/scripts/`, required skill modules, the XPolicyLab adapter, and `tools/server.py`. Each bundle includes `FROZEN` and `MD5SUMS`. |
+| [`code_policy/<task>/<version>/`](code_policy) | Frozen task bundles, including the workflow in `rdskills/scripts/`, required skill modules, the XPolicyLab adapter, and `tools/server.py`. Each bundle includes `FROZEN` and `MD5SUMS` (any bundled `NOTE.md` files are preserved verbatim as archived raw agent development notes so `MD5SUMS` remains verifiable). |
 | [`eval_result/RoboDojo/`](eval_result/RoboDojo) | The official-tool summary and 162 per-configuration and per-seed `_result.json` files. |
 | [`skills/`](skills) | Development copy of the shared skill library. |
 | [`export/`](export) | Scripts used to assemble the release snapshot. |
+| [`website/`](website) | Static English and Chinese technical report pages (`site/index.html`, `site/zh.html`), Flask server (`app.py`), and accompanying demonstration videos. |
 
 The evaluated policy tree comes from `308beb012b2e8157932cb98020ce62025f581a2d`. The result archive at `001be0638913362f2a28582a97eaff738657dfbe` contains the same policy tree plus the evaluation outputs.
 
@@ -54,7 +55,7 @@ The evaluated policy tree comes from `308beb012b2e8157932cb98020ce62025f581a2d`.
 - The skill server uses Python 3.11, CUDA PyTorch, NumPy, SciPy, OpenCV, and Transformers. The evaluated environment used torch `2.7.0+cu128`, NumPy `1.26.0`, SciPy `1.15.3`, opencv-python-headless `4.11.0.86`, Transformers `5.22.1`, tokenizers `0.23.3`, huggingface_hub `1.33.0`, and safetensors `0.8.0`.
 - Use a separate XPolicyLab server environment with `websockets>=14`. Run the evaluator with the Isaac Sim environment active. The skill server and simulator used about 26 GB of GPU memory together on an RTX 5090.
 - Set `RDSK_SAM3` to the [SAM 3](https://huggingface.co/facebook/sam3) Transformers snapshot at `3c879f39826c281e95690f02c7821c4de09afae7`. Hugging Face access is gated.
-- Put [Depth Anything V2 Metric Indoor Large](https://huggingface.co/depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf) under `$RDSK_WEIGHTS/depth_anything_v2_metric_indoor_large`. The runtime loads it on demand. The exact revision used for the archived runs is pending confirmation.
+- Put [Depth Anything V2 Metric Indoor Large](https://huggingface.co/depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf) under `$RDSK_WEIGHTS/depth_anything_v2_metric_indoor_large`. The runtime loads it on demand. The archived runs used Hugging Face revision `d2fc6a93601aabb1139a3bf0ebfcb4e89c67817f` (`model.safetensors` SHA-256 `04d3295ff4f9cbee72b8998a85930fe870b45ba4431e7af47415fbded02388ca`).
 
 ### Run `make_toast`
 

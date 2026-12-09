@@ -140,7 +140,7 @@ def dim_order(k):
     return (DIMS.index(d) if d in DIMS else len(DIMS), k['task'])
 
 
-README = r'''# solve_robodojo
+README = r'''# Leap-OS Preview
 
 Our policies for the {{N}} tasks of RoboDojo Verified (v1.1). Each task has one policy folder. All of them are built from one
 skill library and connect to RoboDojo through the same XPolicyLab policy, `RdSkill`.
@@ -180,14 +180,15 @@ targets (`action_type: joint`). The policy also reads the robot model and camera
 - **Model weights**, not in this repository:
   - SAM 3: `facebook/sam3` on Hugging Face (gated access; transformers format; we used revision
     `3c879f39826c281e95690f02c7821c4de09afae7`). `RDSK_SAM3` points to its folder.
-  - Depth Anything V2 Metric Indoor Large: `depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf`, in the folder
-    `$RDSK_WEIGHTS/depth_anything_v2_metric_indoor_large`. It is loaded on first use, and not every task uses it.
+  - Depth Anything V2 Metric Indoor Large: `depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf` (revision
+    `d2fc6a93601aabb1139a3bf0ebfcb4e89c67817f`), in the folder `$RDSK_WEIGHTS/depth_anything_v2_metric_indoor_large`.
+    It is loaded on first use, and not every task uses it.
 - **GPU**: one GPU per run holds the policy server and the simulator, about 26 GB.
 
 ### Install the adapter (once)
 
 ```bash
-cp -r code_policy/{{FIRST}}/adapter/RdSkill $RD/XPolicyLab/policy/RdSkill   # identical in every task folder
+cp -r code_policy/{{FIRST}}/adapter/Leap_OS_Preview $RD/XPolicyLab/policy/Leap_OS_Preview   # identical in every task folder
 ```
 
 ### One run
@@ -196,7 +197,7 @@ A run is one task folder, one RoboDojo task name and one seed. Example: make_toa
 use `TASK=make_toast_random` with the same folder.
 
 ```bash
-REPO=/path/to/solve_robodojo; RD=/path/to/RoboDojo
+REPO=/path/to/Leap-OS-Preview; RD=/path/to/RoboDojo
 SERVER_PY=/path/to/server/python; XPL_PY=/path/to/xpolicylab/python; LIBS=/path/to/transformers5/libs
 CODE=$REPO/code_policy/make_toast/{{TOAST}}; TASK=make_toast; SEED=0; GPU=0
 PORT=21400; RD_PORT=21500   # any two free ports
@@ -208,19 +209,19 @@ CUDA_VISIBLE_DEVICES=$GPU ROBODOJO_ROOT=$RD RDSK_SAM3=/path/to/sam3 RDSK_WEIGHTS
 
 # 2. XPolicyLab policy server with the RdSkill config
 cd $RD/XPolicyLab
-PYTHONPATH=$RD:$RD/XPolicyLab $XPL_PY setup_policy_server.py --config_path policy/RdSkill/deploy.yml --overrides \
+PYTHONPATH=$RD:$RD/XPolicyLab $XPL_PY setup_policy_server.py --config_path policy/Leap_OS_Preview/deploy.yml --overrides \
   port=$PORT host=localhost bench_name=RoboDojo task_name=$TASK env_cfg_type=arx_x5 seed=$SEED action_type=joint rd_port=$RD_PORT &
 
 # 3. RoboDojo's eval client (the one `scripts/robodojo.sh client` runs), in the Isaac Sim environment
 cd $RD
 bash scripts/eval_policy.sh --root_dir $RD --task_name $TASK --env_cfg_type arx_x5 --device_id $GPU \
-  --policy_name RdSkill --port $PORT --seed $SEED
+  --policy_name Leap_OS_Preview --port $PORT --seed $SEED
 
 # 4. stop both servers before the next run
 kill %1 %2
 ```
 
-Results are written to `$RD/eval_result/RoboDojo/$TASK/RdSkill/arx_x5/`.
+Results are written to `$RD/eval_result/RoboDojo/$TASK/Leap_OS_Preview/arx_x5/`.
 
 - Start the policy server again for every run. It loads the task scripts of the folder it is started from, so each task needs
   its own folder.
@@ -240,7 +241,8 @@ text = text.replace('{{FIRST}}', f"{first['task']}/{first['version']}" if first 
 if left_out:
     text = text.replace('\n## How to run', '\nNot included yet (no complete version): ' + ', '.join(t.split('（')[0] for t in left_out)
                         + '.\n\n## How to run', 1)
-(OUT / 'README.md').write_text(text, encoding='utf-8')
+readme_name = 'README.md' if '--write-readme' in sys.argv[2:] else 'README.generated.md'
+(OUT / readme_name).write_text(text, encoding='utf-8')
 (OUT / '.gitignore').write_text('__pycache__/\n*.pyc\n.pytest_cache/\n.DS_Store\n._*\n')
 print(f'kept {len(kept)} counted versions ({sum(k["files"] for k in kept)} files), skills {n_skills} files; left out {len(left_out)}')
 for k in sorted(kept, key=dim_order):

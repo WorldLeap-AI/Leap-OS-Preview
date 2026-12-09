@@ -17,7 +17,7 @@ if ! python3 export/export.py "$STAGE" > /tmp/solve_robodojo_export.out 2>&1; th
   echo "$(ts) export failed, nothing committed:"; tail -20 /tmp/solve_robodojo_export.out; exit 1
 fi
 # everything except .git and export/ comes from the staging dir
-rsync -a --delete --exclude=/.git --exclude=/export/ "$STAGE/" "$REPO/"
+rsync -a --delete --exclude=/.git --exclude=/export/ --exclude=/README.md --exclude=/eval_result/ --exclude=/website/ "$STAGE/" "$REPO/"
 
 git add -A
 if ! git diff --cached --quiet; then

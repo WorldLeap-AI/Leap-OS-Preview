@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Leap OS Preview — Self-Evolving Robot-Use Agents for General Manipulation</title>
-<meta name="description" content="Leap OS Preview: self-evolving Robot-Use Agents (RUAs) write, verify, and compile executable manipulation skills offline for fast, low-cost execution. Achieves a 90.79 mean score (86.4% full success) across all 34 tasks of the four RoboDojo-Sim suites using RGB cameras and proprioception.">
+<meta name="description" content="Leap OS Preview: self-evolving Robot-Use Agents (RUAs) write, verify, and compile executable manipulation skills offline for fast, low-cost execution. Achieves a 90.91 mean score (86.6% full success) across all 34 tasks of the four RoboDojo-Sim suites using RGB cameras and proprioception.">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./css2">
 <style>
@@ -379,7 +379,7 @@ footer p + p{margin-top:8px}
   <div>
     <h1 id="title"><em>Leap OS Preview</em>: self&#8209;evolving Robot&#8209;Use Agents for general manipulation.</h1>
     <p class="lede">Leap OS Preview is a <b>self-evolving Robot-Use Agent (RUA)</b> system for general-purpose manipulation. Rather than invoking heavy foundation models on every control tick, autonomous coding agents evolve perception-and-control code offline—diagnosing failures and organizing simulator experiments into reusable skills for <b>fast, low-cost execution</b>.</p>
-    <p class="lede">Evaluated across all 34 dual-arm tasks (46 configurations) of the four RoboDojo-Sim suites—Generalization, Precision, Long-Horizon, and Memory—using RGB cameras, joint states, and calibrated kinematics, Leap OS Preview achieves a <b>90.79</b> mean score and <b>86.4%</b> suite-averaged full success, numerically above every published entry on the RoboDojo-Sim leaderboard.</p>
+    <p class="lede">Evaluated across all 34 dual-arm tasks (46 configurations) of the four RoboDojo-Sim suites—Generalization, Precision, Long-Horizon, and Memory—using RGB cameras, joint states, and calibrated kinematics, Leap OS Preview achieves a <b>90.91</b> mean score and <b>86.6%</b> suite-averaged full success, numerically above every published entry on the RoboDojo-Sim leaderboard.</p>
   </div>
   <figure class="monitor">
     <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" autoplay muted loop playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin: overhead camera on top, left and right wrist cameras below"></video>
@@ -388,8 +388,8 @@ footer p + p{margin-top:8px}
 </section>
 
 <ul class="metrics" aria-label="Headline numbers">
-  <li><b class="num">90.79</b><span>Mean score across 34 RoboDojo-Sim tasks (4 suites · 46 configs)</span></li>
-  <li><b class="num">86.4%</b><span>Suite-averaged full-success rate across all 4 suites</span></li>
+  <li><b class="num">90.91</b><span>Mean score across 34 RoboDojo-Sim tasks (4 suites · 46 configs)</span></li>
+  <li><b class="num">86.6%</b><span>Suite-averaged full-success rate across all 4 suites</span></li>
   <li><b class="num">94.0</b><span>Precision suite mean across 8 fine-tolerance tasks (RGB vision)</span></li>
   <li><b class="num">0</b><span>Human code edits inside the autonomous evolution loop</span></li>
 </ul>
@@ -518,7 +518,7 @@ footer p + p{margin-top:8px}
       <div class="card">
         <div class="card-top"><span class="ix">01</span><span class="cbadge">Autonomous Evolution</span></div>
         <h4>34-task autonomous skill evolution</h4>
-        <p>Reaches a <b>90.79</b> mean score (<b>86.4%</b> full success) across all 34 tasks and 46 configurations of the four benchmark suites—after initialization, agents write code, diagnose failure traces, and refine skills with <b>zero human code edits</b>.</p>
+        <p>Reaches a <b>90.91</b> mean score (<b>86.6%</b> full success) across all 34 tasks and 46 configurations of the four benchmark suites—after initialization, agents write code, diagnose failure traces, and refine skills with <b>zero human code edits</b>.</p>
       </div>
       <div class="card">
         <div class="card-top"><span class="ix">02</span><span class="cbadge">+5.0 pts · Sim Lab</span></div>
@@ -873,18 +873,18 @@ footer p + p{margin-top:8px}
     <figure>
       <div class="fig-h"><h3>RoboDojo-Sim benchmark comparison</h3><small>FOUR-SUITE MEAN · 34 TASKS · SCORE &amp; FULL-SUCCESS RATE</small></div>
       <ol class="hb" id="prog" aria-label="Benchmark score comparison across systems"></ol>
-      <figcaption>All bars compare on the identical 4-suite RoboDojo-Sim Agent Track metric (Generalization, Precision, Long-Horizon, Memory; 34 tasks / 46 configurations). Leap OS Preview records <b>90.79</b> (<b>86.4%</b> full success), numerically above every published entry on the <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim leaderboard</a> (highest published: HexaShell* at 89.80). Our evaluation uses the official RoboDojo-Sim Verified (v1.1) evaluator; like the published <code>* Rules differ</code> Agent* entries, our offline skill-evolution procedure differs from the current online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</figcaption>
+      <figcaption>All bars compare on the identical 4-suite RoboDojo-Sim Agent Track metric (Generalization, Precision, Long-Horizon, Memory; 34 tasks / 46 configurations). Leap OS Preview records <b>90.91</b> (<b>86.6%</b> full success), numerically above every published entry on the <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim leaderboard</a> (highest published: HexaShell* at 89.80). Our evaluation uses the official RoboDojo-Sim Verified (v1.1) evaluator; like the published <code>* Rules differ</code> Agent* entries, our offline skill-evolution procedure differs from the current online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</figcaption>
     </figure>
 
     <figure>
-      <div class="fig-h"><h3>Score by suite across all 34 tasks</h3><small>LEAP OS PREVIEW · FOUR-SUITE MEAN 90.79 (86.4% FULL SUCCESS)</small></div>
+      <div class="fig-h"><h3>Score by suite across all 34 tasks</h3><small>LEAP OS PREVIEW · FOUR-SUITE MEAN 90.91 (86.6% FULL SUCCESS)</small></div>
       <ol class="hb cat" id="cats" aria-label="Mean score by task suite"></ol>
     </figure>
 
     <div class="belief">
       <div class="fig-h"><h3>RGB-based precision: frozen SAM 3, active vision, and white-box geometry</h3><small>8 FINE-TOLERANCE TASKS · RGB VISION + PROPRIOCEPTION &amp; CALIBRATION · NO DEPTH OR MESHES</small></div>
       <div class="prose">
-        <p><b>System-level precision without depth sensors or object meshes.</b> A widespread assumption in robot learning is that explicit, agent-written code cannot solve fine-tolerance manipulation from RGB vision alone, and that precision insertion requires end-to-end visuomotor networks. Visual input in Leap OS Preview is RGB-only—three cameras (overhead plus two wrists) with no depth sensors and no object meshes—paired with robot proprioception, camera calibration, and kinematics. Across the 34 benchmark tasks, evolved skills reach <b>90.79</b> overall and <b>94.0</b> on the eight Precision tasks (93.1% full success), compared with Era0’s published 43.26 (36.1% full success) and π0.5’s 12.40. Because this is a system-level comparison across distinct architectures, it does not isolate the vision backbone alone; our working design hypothesis is that keeping SAM 3 frozen preserves rich pretrained open-world segmentation features rather than overwriting them with narrow low-dimensional action gradients.</p>
+        <p><b>System-level precision without depth sensors or object meshes.</b> A widespread assumption in robot learning is that explicit, agent-written code cannot solve fine-tolerance manipulation from RGB vision alone, and that precision insertion requires end-to-end visuomotor networks. Visual input in Leap OS Preview is RGB-only—three cameras (overhead plus two wrists) with no depth sensors and no object meshes—paired with robot proprioception, camera calibration, and kinematics. Across the 34 benchmark tasks, evolved skills reach <b>90.91</b> overall and <b>94.0</b> on the eight Precision tasks (93.1% full success), compared with Era0’s published 43.26 (36.1% full success) and π0.5’s 12.40. Because this is a system-level comparison across distinct architectures, it does not isolate the vision backbone alone; our working design hypothesis is that keeping SAM 3 frozen preserves rich pretrained open-world segmentation features rather than overwriting them with narrow low-dimensional action gradients.</p>
         <p><b>Audited 9–47&nbsp;mm RGB errors and on-demand active vision.</b> Even in simulation with clean calibration, pure RGB silhouettes without depth maps or meshes carry centimeter-scale errors. Audited offline against simulator ground truth, a single overhead view exhibits 9–20&nbsp;mm median center error (20.0&nbsp;mm on concave bowls) and 11–25&nbsp;mm on cluttered figurines, while a single frontal wrist view stretches upright bottles by 30–47&nbsp;mm along the viewing ray. Transparent glass tubes retain 7.6–11&nbsp;mm mask-boundary drift (median 7.6&nbsp;mm, 90th percentile 10.9&nbsp;mm) across three views, and visual centroids of hammers and wrenches sit 9–16&nbsp;mm from their true centers of mass, causing 30–80&nbsp;mm tip swing once lifted. Rather than passively feeding whole-scene frames into coarse tokens, Leap OS Preview uses agent-planned active vision: scripts run a fast overhead check for coarse routing, then actively bring wrist cameras within centimeters of precision targets—keyholes, charging ports, screw heads, bowl rims—from collision-free side and top viewpoints via forward kinematics and hand-eye calibration, reconstructing multi-view 3D geometry that tightens simulator-audited alignment on opaque targets to 0.2–1.2&nbsp;mm on demand.</p>
         <p><b>Why remaining centimeter-scale errors rarely hurt success.</b> Where 8–25&nbsp;mm error cannot be eliminated by extra views—due to glass refraction, clutter occlusion, or uneven mass—explicit code absorbs it through compliant mechanics and closed-loop verification rather than open-loop coordinate replay. Rolling parts self-center between closing fingers before clamping, lifted tools are re-observed in hand to measure actual tilt prior to handover or placement, and gripper-width plus joint-stall guards trigger immediate re-observation and retry on a miss. As a result, <i>Insert Tubes</i> scores <b>99.6</b> (99.3% full success) despite ~8–11&nbsp;mm glass-tube drift, <i>Fasten Screws</i> reaches <b>96.7</b> (93.3% full success), the Precision suite averages <b>94.0</b>, and replacing runtime estimates with ground-truth in-hand poses offline on <i>Hang Mugs</i> changed only 2–6 out of 130 hangs.</p>
       </div>
@@ -1078,7 +1078,7 @@ footer p + p{margin-top:8px}
   <span class="kicker">07 · Scope &amp; Limitations</span>
   <h2 id="lim-h">Known boundaries and open frontiers</h2>
   <div class="prose">
-    <p>Leap OS Preview establishes our offline skill-evolution foundation across 34 simulated dual-arm tasks (four suites) and physical UR12e validation. Performance remains uneven on tightly cluttered long-horizon manipulation (for example, <i>Organize Table</i> at 70.2 / 21.1% full success and randomized <i>Sweep Blocks</i> at 41.3), and scaling toward unstructured real-world deployment opens three core frontiers.</p>
+    <p>Leap OS Preview establishes our offline skill-evolution foundation across 34 simulated dual-arm tasks (four suites) and physical UR12e validation. Performance remains uneven on tightly cluttered long-horizon manipulation (for example, <i>Organize Table</i> at 71.5 / 24.0% full success and randomized <i>Sweep Blocks</i> at 41.3), and scaling toward unstructured real-world deployment opens three core frontiers.</p>
   </div>
   <div class="limits" style="margin-top:32px">
     <ol>
@@ -1094,7 +1094,7 @@ footer p + p{margin-top:8px}
 <footer>
   <div class="wrap">
     <p>Leap OS Preview.</p>
-    <p>Evaluation: RoboDojo-Sim Verified (v1.1) evaluator across 34 tasks / 46 configurations of the four benchmark suites (mean score 90.79; suite-averaged full success 86.4%). Reference baselines verified from <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a> (Dec 2026): Era0, WorldScape-R²SI, SOLVE*, Mibot-RUA*, and HexaShell*. Offline skill evolution differs from the current online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</p>
+    <p>Evaluation: RoboDojo-Sim Verified (v1.1) evaluator across 34 tasks / 46 configurations of the four benchmark suites (mean score 90.91; suite-averaged full success 86.6%). Reference baselines verified from <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a> (Dec 2026): Era0, WorldScape-R²SI, SOLVE*, Mibot-RUA*, and HexaShell*. Offline skill evolution differs from the current online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</p>
   </div>
 </footer>
 
@@ -1138,7 +1138,7 @@ footer p + p{margin-top:8px}
     ['SOLVE*', 'NVIDIA · Agent*', 79.50, 74.96, 'ext'],
     ['Mibot-RUA*', 'Xiaomi Robotics · Agent*', 83.95, 79.33, 'ext'],
     ['HexaShell*', 'HexaFuture · highest published Agent*', 89.80, 87.52, 'ext'],
-    ['Leap OS Preview (Ours)', 'RoboDojo-Sim Verified (v1.1) · 34 tasks', 90.79, 86.43, ''],
+    ['Leap OS Preview (Ours)', 'RoboDojo-Sim Verified (v1.1) · 34 tasks', 90.91, 86.60, ''],
   ];
   const REF = 89.80;
   const prog = document.getElementById('prog');
@@ -1151,7 +1151,7 @@ footer p + p{margin-top:8px}
     `<li class="hrow axisrow" aria-hidden="true"><div class="lab"></div><div class="track">${ticks}</div><div class="val"></div></li>`;
 
   /* category chart (34 tasks across 4 suites, exact match with D) */
-  const CATS = [['Memory', 6, 94.7, 94.2], ['Precision', 8, 94.0, 93.1], ['Long-Horizon', 8, 89.9, 78.3], ['Generalization', 12, 84.5, 80.1]];
+  const CATS = [['Memory', 6, 95.0, 94.6], ['Precision', 8, 94.0, 93.1], ['Long-Horizon', 8, 90.1, 78.7], ['Generalization', 12, 84.5, 80.1]];
   document.getElementById('cats').innerHTML = CATS.map(([c, n, s, sr]) => `<li class="hrow"><div class="lab">${c}<small>${n} tasks</small></div>
       <div class="track" aria-hidden="true"><div class="fill" style="width:${s}%" data-tip="${c}: ${s.toFixed(1)} mean score, ${sr.toFixed(1)}% full success"></div></div>
       <div class="val">${s.toFixed(1)}<small>${sr.toFixed(1)}%</small></div></li>`).join('') +
@@ -1177,9 +1177,9 @@ footer p + p{margin-top:8px}
     ['Insert Key','Precision',0,96.0,95.3],['Build Tower','Precision',0,98.4,98.0],
     ['Put Bottles into Dustbin','Long-Horizon',0,92.4,88.0],['Play Tic-Tac-Toe','Long-Horizon',0,100.0,100.0],
     ['Classify Objects','Long-Horizon',0,94.7,92.0],['Fill Pen Holder','Long-Horizon',0,80.5,62.0],
-    ['Fill Egg Holder','Long-Horizon',0,88.1,76.0],['Organize Table','Long-Horizon',0,70.2,21.1],
+    ['Fill Egg Holder','Long-Horizon',0,88.1,76.0],['Organize Table','Long-Horizon',0,71.5,24.0],
     ['Play Stacking Toy','Long-Horizon',0,94.3,88.0],['Make Kong','Long-Horizon',0,99.3,99.3],
-    ['Cover Blocks','Memory',0,100.0,100.0],['Match & Pick from Conveyor','Memory',0,88.7,88.7],
+    ['Cover Blocks','Memory',0,100.0,100.0],['Match & Pick from Conveyor','Memory',0,90.7,90.7],
     ['Swap T','Memory',0,99.3,99.3],['Press by Number','Memory',0,100.0,100.0],
     ['Imitate Sorting Sequence','Memory',0,85.6,82.7],['Swap Blocks','Memory',0,94.7,94.7],
   ];

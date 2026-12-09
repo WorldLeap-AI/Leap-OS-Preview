@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Leap OS Preview — 面向通用操作的自进化 Robot-Use Agent</title>
-<meta name="description" content="Leap OS Preview：自进化 Robot-Use Agent (RUA) 在离线阶段自主编写、验证并组合可执行操作技能，实现高速低成本执行。在 RoboDojo-Sim 四大套件全部 34 项双臂任务上取得 90.79 平均分（完全成功率 86.4%）。">
+<meta name="description" content="Leap OS Preview：自进化 Robot-Use Agent (RUA) 在离线阶段自主编写、验证并组合可执行操作技能，实现高速低成本执行。在 RoboDojo-Sim 四大套件全部 34 项双臂任务上取得 90.91 平均分（完全成功率 86.6%）。">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./css2">
 <style>
@@ -381,7 +381,7 @@ footer p + p{margin-top:8px}
   <div>
     <h1 id="title"><em>Leap OS Preview</em>：<br>面向通用操作的<span class="nw">自进化</span> <span class="nw">Robot-Use Agent</span></h1>
     <p class="lede">Leap OS Preview 是一套面向通用机械臂操作的<b>自进化 Robot-Use Agent（RUA）</b>系统。我们无需在每个控制周期调用重型大模型，而是由自主编程智能体在离线阶段持续演进感知与控制代码——自动诊断失败轨迹、设计仿真实验，并将验证后的能力沉淀为可复用技能库，在机器人端实现<b>高速、低成本</b>的实时执行。</p>
-    <p class="lede">在 RoboDojo-Sim 四大核心套件（Generalization、Precision、Long-Horizon、Memory，共 34 项双臂任务 / 46 组配置）评测中，仅以 RGB 相机作为视觉输入并配合关节状态与标定运动学，Leap OS Preview 取得 <b>90.79</b> 的平均分与 <b>86.4%</b> 的四套件平均完全成功率，得分超过 RoboDojo-Sim 公开榜单上所有已发布方案。</p>
+    <p class="lede">在 RoboDojo-Sim 四大核心套件（Generalization、Precision、Long-Horizon、Memory，共 34 项双臂任务 / 46 组配置）评测中，仅以 RGB 相机作为视觉输入并配合关节状态与标定运动学，Leap OS Preview 取得 <b>90.91</b> 的平均分与 <b>86.6%</b> 的四套件平均完全成功率，得分超过 RoboDojo-Sim 公开榜单上所有已发布方案。</p>
   </div>
   <figure class="monitor">
     <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" poster="assets/put_bottles_v5r_ep26.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 演示：上方为顶视相机，下方为左右腕部相机"></video>
@@ -390,8 +390,8 @@ footer p + p{margin-top:8px}
 </section>
 
 <ul class="metrics" aria-label="核心指标">
-  <li><b class="num">90.79</b><span>RoboDojo-Sim 34 项任务平均分（4 大套件 · 46 组配置）</span></li>
-  <li><b class="num">86.4%</b><span>四大任务套件平均完全成功率</span></li>
+  <li><b class="num">90.91</b><span>RoboDojo-Sim 34 项任务平均分（4 大套件 · 46 组配置）</span></li>
+  <li><b class="num">86.6%</b><span>四大任务套件平均完全成功率</span></li>
   <li><b class="num">94.0</b><span>8 项高精度（Precision）任务平均分（RGB 视觉）</span></li>
   <li><b class="num">0</b><span>自主演进闭环中的人工代码修改</span></li>
 </ul>
@@ -520,7 +520,7 @@ footer p + p{margin-top:8px}
       <div class="card">
         <div class="card-top"><span class="ix">01</span><span class="cbadge">自主代码演进</span></div>
         <h4>34 项任务全自主技能演进</h4>
-        <p>在四大基准套件全部 34 项任务（46 组配置）上取得 <b>90.79</b> 平均分（完全成功率 <b>86.4%</b>）——初始化后，智能体自主编写代码、诊断失败轨迹并迭代技能，<b>全程无人工修改代码</b>。</p>
+        <p>在四大基准套件全部 34 项任务（46 组配置）上取得 <b>90.91</b> 平均分（完全成功率 <b>86.6%</b>）——初始化后，智能体自主编写代码、诊断失败轨迹并迭代技能，<b>全程无人工修改代码</b>。</p>
       </div>
       <div class="card">
         <div class="card-top"><span class="ix">02</span><span class="cbadge">+5.0 分 · 仿真实验</span></div>
@@ -859,18 +859,18 @@ footer p + p{margin-top:8px}
     <figure>
       <div class="fig-h"><h3>RoboDojo-Sim 基准对比</h3><small>四大套件均值 · 34 项任务 · 得分与完全成功率</small></div>
       <ol class="hb" id="prog" aria-label="各系统平均分对比"></ol>
-      <figcaption>所有柱条均按统一四套件 RoboDojo-Sim Agent Track 口径（Generalization、Precision、Long-Horizon、Memory，34 项任务 / 46 组配置）直接对比。Leap OS Preview 取得 <b>90.79</b>（完全成功率 <b>86.4%</b>），得分超过 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim 公开榜单</a>上所有已发布方案（最高公开条目 HexaShell* 为 89.80）。本报告数据由官方 RoboDojo-Sim Verified (v1.1) 评测器测得；与公开榜单标注 <code>* Rules differ</code> 的 Agent* 方案类似，我们的离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</figcaption>
+      <figcaption>所有柱条均按统一四套件 RoboDojo-Sim Agent Track 口径（Generalization、Precision、Long-Horizon、Memory，34 项任务 / 46 组配置）直接对比。Leap OS Preview 取得 <b>90.91</b>（完全成功率 <b>86.6%</b>），得分超过 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim 公开榜单</a>上所有已发布方案（最高公开条目 HexaShell* 为 89.80）。本报告数据由官方 RoboDojo-Sim Verified (v1.1) 评测器测得；与公开榜单标注 <code>* Rules differ</code> 的 Agent* 方案类似，我们的离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</figcaption>
     </figure>
 
     <figure>
-      <div class="fig-h"><h3>全部 34 项任务分套件得分</h3><small>LEAP OS PREVIEW · 四套件均值 90.79（86.4% 完全成功）</small></div>
+      <div class="fig-h"><h3>全部 34 项任务分套件得分</h3><small>LEAP OS PREVIEW · 四套件均值 90.91（86.6% 完全成功）</small></div>
       <ol class="hb cat" id="cats" aria-label="各任务套件平均分"></ol>
     </figure>
 
     <div class="belief">
       <div class="fig-h"><h3>RGB 视觉精密操作：冻结 SAM 3、主动视觉与白盒几何</h3><small>8 项精细任务 · RGB 视觉 + 本体关节与标定 · 无深度相机 / 无物体网格</small></div>
       <div class="prose">
-        <p><b>无深度相机与物体网格下的系统级精密操作。</b>具身学习领域常认为显式代码策略难以仅靠 RGB 视觉完成精细装配，必须依赖端到端视觉运动网络。在 Leap OS Preview 中，视觉输入仅为三路 RGB 相机（顶视与双腕部，无深度图、无 CAD 网格），配合机器人本体关节状态、相机标定与运动学模型。在 34 项基准任务上，系统整体取得 <b>90.79</b>，在 8 项精细（Precision）任务上取得 <b>94.0</b>（93.1% 完全成功率），对比公开 VLA 基线 Era0 的 43.26（36.1% 成功率）与 π0.5 的 12.40。由于这是跨架构的系统级对比而非单因素视觉消融，我们的设计假设是：保持 SAM 3 冻结有助于保留大规模图文对比与掩码预训练习得的开放场景分割表征，避免其被窄域、低维的动作监督信号所覆盖。</p>
+        <p><b>无深度相机与物体网格下的系统级精密操作。</b>具身学习领域常认为显式代码策略难以仅靠 RGB 视觉完成精细装配，必须依赖端到端视觉运动网络。在 Leap OS Preview 中，视觉输入仅为三路 RGB 相机（顶视与双腕部，无深度图、无 CAD 网格），配合机器人本体关节状态、相机标定与运动学模型。在 34 项基准任务上，系统整体取得 <b>90.91</b>，在 8 项精细（Precision）任务上取得 <b>94.0</b>（93.1% 完全成功率），对比公开 VLA 基线 Era0 的 43.26（36.1% 成功率）与 π0.5 的 12.40。由于这是跨架构的系统级对比而非单因素视觉消融，我们的设计假设是：保持 SAM 3 冻结有助于保留大规模图文对比与掩码预训练习得的开放场景分割表征，避免其被窄域、低维的动作监督信号所覆盖。</p>
         <p><b>实测 <span class="nw">9–47&nbsp;mm</span> 的纯 RGB 几何误差，与按需主动视觉。</b>即便在标定良好的仿真环境中，不含深度与网格的纯 RGB 轮廓仍存在厘米级误差：离线对照仿真真值测得，单顶视图存在 <span class="nw">9–20&nbsp;mm</span> 中心位置中位数误差（凹形碗达 <span class="nw">20.0&nbsp;mm</span>），杂乱小物件达 <span class="nw">11–25&nbsp;mm</span>；单正面腕部视角会沿视线方向将竖直瓶体拉长 <span class="nw">30–47&nbsp;mm</span>；透明玻璃管跨三视角仍残留 <span class="nw">7.6–11&nbsp;mm</span> 掩码边界漂移（中位数 <span class="nw">7.6&nbsp;mm</span>，90 分位 <span class="nw">10.9&nbsp;mm</span>）；锤子与扳手的视觉质心也与真实重心相差 <span class="nw">9–16&nbsp;mm</span>，提起后会引发 <span class="nw">30–80&nbsp;mm</span> 末端摆动。Leap OS Preview 采用智能体规划的<b>主动视觉</b>：先以快速顶视完成粗路径规划，再按需将腕部相机无碰撞贴近钥匙孔、充电口、螺丝头、碗沿等精细目标数厘米处，通过正运动学与手眼标定重建多视角 3D 几何，在仿真真值核验中将不透明目标对齐误差按需压低至 <span class="nw">0.2–1.2&nbsp;mm</span>。</p>
         <p><b>残余厘米级误差为何很少影响成功率。</b>对于多视角也无法消除的 <span class="nw">8–25&nbsp;mm</span> 误差（玻璃折射、遮挡、偏心重心），显式代码依靠柔顺力学与闭环校验将其吸收，而非开环回放坐标：圆柱件在夹紧前先经指尖自定心，提起工具后在手中重新观测实际倾角再执行交接或放置，夹爪宽度与关节堵转守护一旦检测到异常，即刻触发重新观测与重试。因此 <i>Insert Tubes</i> 即便存在 <span class="nw">8–11&nbsp;mm</span> 玻璃管误差仍取得 <b>99.6</b> 分（99.3% 成功率），<i>Fasten Screws</i> 达到 <b>96.7</b> 分（93.3% 成功率），Precision 套件均值达 <b>94.0</b>；在 <i>Hang Mugs</i> 上将运行期估计替换为真值手内位姿，130 次挂杯中也仅改变 <span class="nw">2–6</span> 次结果。</p>
       </div>
@@ -1064,7 +1064,7 @@ footer p + p{margin-top:8px}
   <span class="kicker">07 · 能力边界与开放前沿</span>
   <h2 id="lim-h">已知局限与三大开放前沿</h2>
   <div class="prose">
-    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了离线技能演进架构。当前在密集杂乱与超长程任务上表现仍不均衡（例如 <i>Organize Table</i> 70.2 分 / 21.1% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分），迈向更开放的真实场景仍有三大核心前沿。</p>
+    <p>Leap OS Preview 在 34 项仿真双臂任务（四大套件）与 UR12e 物理工位上验证了离线技能演进架构。当前在密集杂乱与超长程任务上表现仍不均衡（例如 <i>Organize Table</i> 71.5 分 / 24.0% 完全成功率、随机模式 <i>Sweep Blocks</i> 41.3 分），迈向更开放的真实场景仍有三大核心前沿。</p>
   </div>
   <div class="limits" style="margin-top:32px">
     <ol>
@@ -1080,7 +1080,7 @@ footer p + p{margin-top:8px}
 <footer>
   <div class="wrap">
     <p>Leap OS Preview · 中文版（<a href="./" lang="en">English Version</a>）</p>
-    <p>评测说明：由官方 RoboDojo-Sim Verified (v1.1) 评测器覆盖四大核心套件 34 项任务 / 46 组配置（平均分 90.79；四套件平均完全成功率 86.4%）。参考基线核对自 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a>（2026 年 12 月）：Era0、WorldScape-R²SI、SOLVE*、Mibot-RUA* 与 HexaShell*。离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</p>
+    <p>评测说明：由官方 RoboDojo-Sim Verified (v1.1) 评测器覆盖四大核心套件 34 项任务 / 46 组配置（平均分 90.91；四套件平均完全成功率 86.6%）。参考基线核对自 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a>（2026 年 12 月）：Era0、WorldScape-R²SI、SOLVE*、Mibot-RUA* 与 HexaShell*。离线技能演进流程与现行在线 <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track 协议</a>不同。</p>
   </div>
 </footer>
 
@@ -1124,7 +1124,7 @@ footer p + p{margin-top:8px}
     ['SOLVE*', 'NVIDIA · Agent*', 79.50, 74.96, 'ext'],
     ['Mibot-RUA*', '小米机器人 · Agent*', 83.95, 79.33, 'ext'],
     ['HexaShell*', 'HexaFuture · 最高公开 Agent*', 89.80, 87.52, 'ext'],
-    ['Leap OS Preview（本方案）', 'RoboDojo-Sim Verified (v1.1) · 34 项任务', 90.79, 86.43, ''],
+    ['Leap OS Preview（本方案）', 'RoboDojo-Sim Verified (v1.1) · 34 项任务', 90.91, 86.60, ''],
   ];
   const REF = 89.80;
   const prog = document.getElementById('prog');
@@ -1144,7 +1144,7 @@ footer p + p{margin-top:8px}
     'Long-Horizon': '长程多阶段',
     'Generalization': '泛化任务'
   };
-  const CATS = [['Memory', 6, 94.7, 94.2], ['Precision', 8, 94.0, 93.1], ['Long-Horizon', 8, 89.9, 78.3], ['Generalization', 12, 84.5, 80.1]];
+  const CATS = [['Memory', 6, 95.0, 94.6], ['Precision', 8, 94.0, 93.1], ['Long-Horizon', 8, 90.1, 78.7], ['Generalization', 12, 84.5, 80.1]];
   document.getElementById('cats').innerHTML = CATS.map(([c, n, s, sr]) => `<li class="hrow"><div class="lab">${CAT_LABELS[c]}<small>${c} · ${n} 项任务</small></div>
       <div class="track" aria-hidden="true"><div class="fill" style="width:${s}%" data-tip="${CAT_LABELS[c]} (${c})：平均分 ${s.toFixed(1)}，完全成功率 ${sr.toFixed(1)}%"></div></div>
       <div class="val">${s.toFixed(1)}<small>${sr.toFixed(1)}%</small></div></li>`).join('') +
@@ -1170,9 +1170,9 @@ footer p + p{margin-top:8px}
     ['Insert Key','Precision',0,96.0,95.3],['Build Tower','Precision',0,98.4,98.0],
     ['Put Bottles into Dustbin','Long-Horizon',0,92.4,88.0],['Play Tic-Tac-Toe','Long-Horizon',0,100.0,100.0],
     ['Classify Objects','Long-Horizon',0,94.7,92.0],['Fill Pen Holder','Long-Horizon',0,80.5,62.0],
-    ['Fill Egg Holder','Long-Horizon',0,88.1,76.0],['Organize Table','Long-Horizon',0,70.2,21.1],
+    ['Fill Egg Holder','Long-Horizon',0,88.1,76.0],['Organize Table','Long-Horizon',0,71.5,24.0],
     ['Play Stacking Toy','Long-Horizon',0,94.3,88.0],['Make Kong','Long-Horizon',0,99.3,99.3],
-    ['Cover Blocks','Memory',0,100.0,100.0],['Match & Pick from Conveyor','Memory',0,88.7,88.7],
+    ['Cover Blocks','Memory',0,100.0,100.0],['Match & Pick from Conveyor','Memory',0,90.7,90.7],
     ['Swap T','Memory',0,99.3,99.3],['Press by Number','Memory',0,100.0,100.0],
     ['Imitate Sorting Sequence','Memory',0,85.6,82.7],['Swap Blocks','Memory',0,94.7,94.7],
   ];

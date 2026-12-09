@@ -3,7 +3,7 @@ import os
 from flask import Flask, abort, redirect, send_from_directory
 
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site")
-FILES = {"index.html": "text/html", "zh.html": "text/html", "css2": "text/css"}
+FILES = {"index.html": "text/html", "zh.html": "text/html", "css2": "text/css", "fonts.css": "text/css"}
 MIME_BY_EXT = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 for root, _, names in os.walk(os.path.join(SITE, "assets"), followlinks=True):
     for n in names:

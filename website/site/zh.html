@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Leap OS Preview — 将离线 Robot-Use Agent 编译为测试期纯代码执行</title>
+<title>Leap OS Preview — 将 Robot-Use Agent 编译为可泛化的代码执行</title>
 <meta name="description" content="Leap OS Preview：大模型仅在离线开发期编写与调试策略，测试与部署期零大模型调用、纯 Python 闭环代码实时执行。RoboDojo-Sim 四大套件 34 项双臂任务取得 90.91 平均分（公开榜第一），同一套上层程序零重训直迁 UR12e 真机。">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./fonts.css">
@@ -392,10 +392,10 @@ footer p + p{margin-top:8px}
 
 <!-- HERO + DUAL SHOWCASE -->
 <section class="hero" id="introduction" aria-labelledby="title">
-  <span class="eyebrow">OFFLINE ROBOT-USE AGENT · 测试期零大模型调用</span>
-  <h1 id="title"><em>Leap OS Preview</em>：<br>将离线 <span class="nw">Robot-Use Agent</span> 编译为<span class="nw">测试期纯代码执行</span></h1>
+  <span class="eyebrow">COMPILED ROBOT-USE AGENT · 运行时零大模型调用</span>
+  <h1 id="title"><em>Leap OS Preview</em>：<br>将 <span class="nw">Robot-Use Agent</span> 编译为<span class="nw">可泛化的代码执行</span></h1>
   <div class="lede-grid">
-    <p class="lede">Leap OS Preview 是一套<b>离线智能体开发、测试期纯代码执行</b>的通用机械臂操作系统。当前多数具身智能体（包括各类会总结技能库的在线 RUA）在测试与部署时仍需调用大模型做决策或编排，难以避免<b>“边做边等”</b>的推理延迟；而强化学习（RL）则在黑盒权重中依赖百万步随机试错。我们将编程智能体完全移出运行期控制环：只在离线仿真中根据失败轨迹定位问题、回滚状态对比改法，最终输出<b>测试期零大模型调用的 Python 闭环控制程序</b>——在机器人端实现毫秒级响应、零 API 边际成本且可直接迁移至真机。</p>
+    <p class="lede">Leap OS Preview 将 <b>Robot-Use Agent（RUA）的离线推理与调试编译为可泛化的实时代码执行</b>。当前多数具身智能体（包括各类会总结技能库的在线 RUA）在执行任务时仍需调用大模型做决策或编排，难以避免<b>“边做边等”</b>的推理延迟；而强化学习（RL）则在黑盒权重中依赖百万步随机试错。我们将编程智能体完全移出运行期控制环：在离线仿真中根据失败轨迹定位问题、回滚状态对比改法，最终编译输出结合开放词汇视觉（SAM 3）、主动三维几何与闭环恢复逻辑的 <b>Python 控制程序</b>——运行时零大模型调用、毫秒级响应，且能跨随机布局泛化并直接迁移至真机。</p>
     <p class="lede">在 RoboDojo-Sim 四大核心套件（全部 34 项双臂任务 / 46 组配置）评测中，仅凭纯 RGB 视觉配合关节状态与标定运动学，Leap OS Preview 取得 <b>90.91</b> 总均分与 <b>86.6%</b> 完全成功率，<b>位列公开榜单所有已发布方案第一</b>（8 项精密操作达 <b>94.0</b> 分）；同一套上层程序无需任何神经网络重训，已在 <b>UR12e 物理工位</b>完成精密紧固件装配验证。</p>
   </div>
 </section>

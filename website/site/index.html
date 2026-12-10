@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Leap OS Preview — Compiling Offline Robot-Use Agents into Pure-Code Test-Time Execution</title>
+<title>Leap OS Preview — Compiling Robot-Use Agents into Generalizable Code Execution</title>
 <meta name="description" content="Leap OS Preview compiles offline Robot-Use Agent (RUA) development into pure-code test-time execution with zero runtime LLM/VLM calls. Achieves #1 on RoboDojo-Sim (90.91 mean score, 86.6% full success across 34 tasks) and transfers without retraining to a physical UR12e workcell.">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./fonts.css">
@@ -391,10 +391,10 @@ footer p + p{margin-top:8px}
 
 <!-- HERO + DUAL SHOWCASE -->
 <section class="hero" id="introduction" aria-labelledby="title">
-  <span class="eyebrow">Offline Robot-Use Agent · Zero-LLM Test-Time Execution</span>
-  <h1 id="title"><em>Leap OS Preview</em>: compiling offline <span class="nw">Robot-Use Agents</span> into pure-code test-time execution.</h1>
+  <span class="eyebrow">Compiled Robot-Use Agent · Zero-LLM Runtime</span>
+  <h1 id="title"><em>Leap OS Preview</em>: compiling <span class="nw">Robot-Use Agents</span> into generalizable code execution.</h1>
   <div class="lede-grid">
-    <p class="lede">Leap OS Preview compiles <b>offline Robot-Use Agent (RUA) development into pure-code test-time execution</b>. Even when existing embodied agents summarize reusable skill libraries, most still query a VLM or LLM online at test time to plan or invoke skills—incurring <b>stop-and-wait</b> latency and ongoing API cost—while Reinforcement Learning (RL) burns millions of noisy steps updating opaque neural weights. We move the coding agent completely out of the runtime loop: offline in simulation, it inspects failure traces, restores saved states to compare candidate fixes, and outputs <b>frozen, LLM-free Python closed-loop programs</b> that run at millisecond rates and transfer directly to real hardware.</p>
+    <p class="lede">Leap OS Preview <b>compiles Robot-Use Agent (RUA) reasoning and debugging into generalizable code execution</b>. Even when existing embodied agents summarize reusable skill libraries, most still query a VLM or LLM online during execution to plan or invoke skills—incurring <b>stop-and-wait</b> latency and ongoing API cost—while Reinforcement Learning (RL) burns millions of noisy steps updating opaque neural weights. We move the coding agent completely out of the runtime loop: offline in simulation, it inspects failure traces, restores saved states to compare candidate fixes, and compiles open-world vision (SAM 3), active 3D geometry, and closed-loop recovery into <b>LLM-free Python programs</b> that generalize across randomized layouts at millisecond rates and transfer directly to real hardware.</p>
     <p class="lede">Evaluated across all 34 dual-arm tasks (46 configurations) of the four RoboDojo-Sim suites using pure RGB cameras, joint states, and calibrated kinematics, Leap OS Preview achieves a <b>90.91</b> mean score and <b>86.6%</b> suite-averaged full success—<b>ranking #1 above every published entry on the public leaderboard</b> (<b>94.0</b> mean on the 8 fine-tolerance Precision tasks)—while the exact same upper-layer program transfers without neural retraining to a <b>physical UR12e assembly cell</b>.</p>
   </div>
 </section>

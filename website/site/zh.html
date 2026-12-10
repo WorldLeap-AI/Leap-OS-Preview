@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Leap OS Preview — 将 Robot-Use Agent 编译为可泛化的代码执行</title>
-<meta name="description" content="Leap OS Preview：大模型仅在离线开发期编写与调试策略，测试与部署期零大模型调用、纯 Python 闭环代码实时执行。RoboDojo-Sim 四大套件 34 项双臂任务取得 90.91 平均分（公开榜第一），同一套上层程序零重训直迁 UR12e 真机。">
+<meta name="description" content="Leap OS Preview：将 Robot-Use Agent（RUA）的离线推理与调试编译为可泛化的代码执行，运行时零大模型调用。RoboDojo-Sim 四大套件 34 项双臂任务取得 90.91 平均分（公开榜第一），同一套上层程序零重训直迁 UR12e 真机。">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./fonts.css">
 <style>
@@ -403,8 +403,8 @@ footer p + p{margin-top:8px}
 <ul class="metrics" aria-label="核心指标">
   <li><b class="num acc-num">90.91</b><span>RoboDojo-Sim 34 项任务总均分（公开榜第一 · 86.6% 完全成功）</span></li>
   <li><b class="num">94.0</b><span>8 项精密操作平均分（纯 RGB 视觉 · 对比最强公开 VLA 43.26）</span></li>
-  <li><b class="num">2.05–3.43 h</b><span>首版自主演进总耗时（含仿真与编码 · 对比 2M 步 RL 需 <span class="nw">5.0–7.5 h）</span></span></li>
-  <li><b class="num">零重训</b><span>全自主代码演进（0 人工改码），同一上层程序直迁 UR12e 真机</span></li>
+  <li><b class="num">2.05–3.43 h</b><span>首版离线编译与验证耗时（含仿真与编码 · 对比 2M 步 RL 需 <span class="nw">5.0–7.5 h）</span></span></li>
+  <li><b class="num">零重训</b><span>离线自动编译（0 人工改码），同一上层程序直迁 UR12e 真机</span></li>
 </ul>
 
 <div class="showcase" aria-label="真机与双臂仿真核心演示">
@@ -424,19 +424,20 @@ footer p + p{margin-top:8px}
 <!-- 01 PARADIGM SHIFT (MERGED WITH CONVEYOR TIMING) -->
 <section class="sec" id="intro" aria-labelledby="intro-h">
   <span class="kicker">01 · 范式破局</span>
-  <h2 id="intro-h">大模型离线写策略，测试期纯代码运行：与在线智能体及黑盒 RL 的对比</h2>
+  <h2 id="intro-h">将智能体推理编译为可泛化代码执行：与在线智能体及黑盒 RL 的对比</h2>
   <div class="prose">
-    <p>围绕基础模型构建通用具身策略，当前主流路线主要有两类短板：第一类是<b>在线智能体与直接控制（Direct Control）</b>——即便部分在线 RUA 也会总结技能库，只要测试时仍把大模型留在控制环内读图决策或编排技能，就绕不开<b>“动一下、停几秒等云端返回”的“边做边等”</b>；第二类是<b>强化学习（RL）或端到端 VLA 微调</b>，运行期虽能快速前向推理，却依赖高成本的随机噪声试错来更新黑盒权重，难以搜出绕障、换手等结构性改法，且极易对仿真器物理细节过拟合。</p>
-    <p><b>对比在线智能体 / Direct Control：测试期零大模型调用，消除“边做边等”。</b>Leap OS Preview 只在离线开发阶段运行编程智能体。部署到机器人端的是冻结后的纯 Python 闭环控制程序：本地冻结视觉模型（SAM 3）提取目标掩码，配合毫秒级连续关节跟踪、接触检测与异常重试。面对移动传送带或双臂协同任务，动作连贯不卡顿，测试与部署期的云端大模型调用次数与 API 成本均为零。</p>
-    <p><b>对比黑盒强化学习（RL）：开发耗时更短，真机迁移可检查、易标定。</b>同样利用仿真器试错，RL 在百万级仿真步中靠随机动作噪声更新黑盒权重——跑完 200 万步需要 <b>5.0–7.5 小时</b>持续训练算力，探索噪声容易震落平行夹爪中的物体、难以自发搜出结构性策略变化，还会隐式过拟合仿真器的接触力学、摩擦参数、执行器延迟与渲染细节，上真机出现偏差时难以排查。Leap OS Preview 利用仿真器<b>可随时保存与回滚状态</b>的特点，读取失败轨迹定位最早出错环节，从同一状态回滚对比不同改法、扫描参数稳定区间，仅需 <b>2.05–3.43 小时</b>墙钟时间即产出首版可用程序，并将通用逻辑提炼为<b>代码可读、跨任务直接复用且在真机可按标定参数透明调整的共享函数库</b>。</p>
+    <p>围绕基础模型构建通用具身策略，当前主流路线主要有两类短板：第一类是<b>在线智能体与直接控制（Direct Control）</b>——即便部分在线 RUA 也会总结技能库，只要运行时仍把大模型留在控制环内读图决策或编排技能，就绕不开<b>“动一下、停几秒等云端返回”的“边做边等”</b>；第二类是<b>强化学习（RL）或端到端 VLA 微调</b>，运行期虽能快速前向推理，却依赖高成本的随机噪声试错来更新黑盒权重，难以搜出绕障、换手等结构性改法，且极易对仿真器物理细节过拟合。</p>
+    <p><b>对比在线智能体 / Direct Control：运行时零大模型调用，消除“边做边等”。</b>Leap OS Preview 只在离线开发阶段运行编程智能体。编译部署到机器人端的是冻结后的 Python 闭环控制程序：本地冻结视觉模型（SAM 3）提取目标掩码，配合毫秒级连续关节跟踪、接触检测与异常重试。面对移动传送带或双臂协同任务，动作连贯不卡顿，运行期的云端大模型调用次数与 API 成本均为零。</p>
+    <p><b>为什么编译出的代码能够泛化，而非传统写死轨迹的脚本？</b>传统工业机器人代码之所以难以泛化，是因为针对固定工装硬编码了坐标与开环轨迹。Leap OS Preview 编译产出的则是<b>感知与控制耦合的参数化闭环程序</b>：运行期由冻结的开放词汇视觉模型（SAM 3）动态分割任意位置与朝向的目标，配合主动腕部多视角三维几何重建实时解算操作位姿，再通过接触检测与视觉校验在偏差出现时即时重测重试——同一份编译代码即可适应随机物体位置、姿态与干扰物，在 12 项泛化（Generalization）任务的标准与随机布局下取得 <b>84.5</b> 均分（如随机模式 <i>Pour Liquid</i> 97.3、<i>Stack Blocks</i> 95.5、<i>Push T</i> 93.3）。</p>
+    <p><b>对比黑盒强化学习（RL）：开发耗时更短，真机迁移可检查、易标定。</b>同样利用仿真器试错，RL 在百万级仿真步中靠随机动作噪声更新黑盒权重——跑完 200 万步需要 <b>5.0–7.5 小时</b>持续训练算力，探索噪声容易震落平行夹爪中的物体、难以自发搜出结构性策略变化，还会隐式过拟合仿真器的接触力学、摩擦参数、执行器延迟与渲染细节，上真机出现偏差时难以排查。Leap OS Preview 利用仿真器<b>可随时保存与回滚状态</b>的特点，读取失败轨迹定位最早出错环节，从同一状态回滚对比不同改法、扫描参数稳定区间，仅需 <b>2.05–3.43 小时</b>墙钟时间即编译产出首版可用程序，并将通用逻辑提炼为<b>代码可读、跨任务直接复用且在真机可按标定参数透明调整的共享函数库</b>。</p>
   </div>
 
   <div class="paradigms" role="region" aria-label="具身策略三大技术路线对比">
     <article class="pcol">
       <div class="pcol-head">
-        <span class="pcol-k">路线 A · 测试期调模型</span>
+        <span class="pcol-k">路线 A · 运行时调模型</span>
         <h3>在线智能体 / Direct Control</h3>
-        <span class="pcol-sub">大模型留在测试期控制环内读图决策或编排技能</span>
+        <span class="pcol-sub">大模型留在运行期控制环内读图决策或编排技能</span>
       </div>
       <div class="pstage">
         <span class="pstage-l">开发期</span>
@@ -444,13 +445,13 @@ footer p + p{margin-top:8px}
         <div class="pstage-note">底层 VLA / WAM / IK 的运动精度在部署前已基本锁定</div>
       </div>
       <div class="pstage">
-        <span class="pstage-l">测试 / 部署期控制环</span>
+        <span class="pstage-l">运行期控制环</span>
         <div class="pstage-flow">相机画面 → 云端大模型慢推理 → 动作或技能调用</div>
         <div class="pstage-note">每次决策或技能切换均需等待数秒响应，机械臂走走停停</div>
       </div>
       <ul class="plist">
-        <li><span class="ic-no">✕</span><span><b>“边做边等”高延迟：</b>测试期等待模型返回，难应对传送带等动态节拍</span></li>
-        <li><span class="ic-no">✕</span><span><b>持续 API 成本：</b>模型调用开销随测试与部署局数线性累加</span></li>
+        <li><span class="ic-no">✕</span><span><b>“边做边等”高延迟：</b>运行期等待模型返回，难应对传送带等动态节拍</span></li>
+        <li><span class="ic-no">✕</span><span><b>持续 API 成本：</b>模型调用开销随执行局数线性累加</span></li>
         <li><span class="ic-no">✕</span><span><b>底层误差难修正：</b>在线提示词或高层调度无法改写底层控制精度</span></li>
       </ul>
     </article>
@@ -467,7 +468,7 @@ footer p + p{margin-top:8px}
         <div class="pstage-note">单任务动辄上万回合至数千万环境步，奖励设计敏感</div>
       </div>
       <div class="pstage">
-        <span class="pstage-l">测试 / 部署期控制环</span>
+        <span class="pstage-l">运行期控制环</span>
         <div class="pstage-flow">相机画面 → 单任务黑盒权重前向 → 关节输出</div>
         <div class="pstage-note">前向推理快，但内部逻辑不可读、缺乏显式异常恢复校验</div>
       </div>
@@ -480,24 +481,24 @@ footer p + p{margin-top:8px}
 
     <article class="pcol ours">
       <div class="pcol-head">
-        <span class="pcol-k">路线 C · 本方案（测试期零大模型）</span>
-        <h3>Leap OS · 离线编码、纯代码执行</h3>
-        <span class="pcol-sub">开发期智能体写代码调参，测试期纯 Python 实时闭环</span>
+        <span class="pcol-k">路线 C · 本方案（运行时零大模型）</span>
+        <h3>Leap OS · 编译为可泛化代码执行</h3>
+        <span class="pcol-sub">离线智能体编译调试，运行期参数化代码实时闭环</span>
       </div>
       <div class="pstage off">
-        <span class="pstage-l">开发期 · 离线自动改码（v1 → vN）</span>
+        <span class="pstage-l">开发期 · 离线编译与迭代（v1 → vN）</span>
         <div class="pstage-flow">读轨迹定位故障 → 同状态回滚对比 → 提炼共享函数库</div>
         <div class="pstage-note"><b>首版仅 <span class="nw">2.05–3.43 h</span></b> · 0 人工改码 · 跨任务直接复用</div>
       </div>
       <div class="pstage run">
-        <span class="pstage-l">测试 / 部署期控制环 · 纯代码运行</span>
-        <div class="pstage-flow">RGB + 关节 → 冻结 Python 程序（主动 3D 视觉 + 闭环控制）</div>
-        <div class="pstage-note"><b>0 次大模型调用</b> · 毫秒级连续关节跟踪 + 视觉/接触校验重试</div>
+        <span class="pstage-l">运行期控制环 · 可泛化代码执行</span>
+        <div class="pstage-flow">RGB + 关节 → 编译程序（SAM 3 + 主动 3D 几何 + 闭环重试）</div>
+        <div class="pstage-note"><b>0 次大模型调用</b> · 跨随机位姿泛化 + 毫秒级连续关节跟踪</div>
       </div>
       <ul class="plist">
-        <li><span class="ic-ok">✓</span><span><b>测试期零大模型：</b>告别“边做边等”，连续跟踪动态目标且零 API 成本</span></li>
+        <li><span class="ic-ok">✓</span><span><b>运行时零大模型：</b>告别“边做边等”，连续跟踪动态目标且零 API 成本</span></li>
         <li><span class="ic-ok">✓</span><span><b>耗时更短且能改结构逻辑：</b>无需长时训权重，直接写出绕障与双臂换手策略</span></li>
-        <li><span class="ic-ok">✓</span><span><b>代码可读、真机易标定：</b>基于标定运动学与闭环检查，校准本地物理参数即可上真机</span></li>
+        <li><span class="ic-ok">✓</span><span><b>跨随机布局与真机泛化：</b>参数化几何配合闭环检查，校准本地物理参数即可上真机</span></li>
       </ul>
     </article>
   </div>
@@ -557,8 +558,8 @@ footer p + p{margin-top:8px}
     <div class="cards">
       <div class="card">
         <div class="card-top"><span class="ix">01</span><span class="cbadge">90.91 · 公开榜第一</span></div>
-        <h4>34 项双臂任务测试期纯代码执行</h4>
-        <p>在 RoboDojo-Sim 四大套件全部 34 项任务（46 组配置）上取得 <b>90.91</b> 平均分（完全成功率 <b>86.6%</b>），超过公开榜单所有已发布 VLA 与 Agent 方案；开发过程<b>零人工改码</b>，评测时<b>零大模型调用</b>。</p>
+        <h4>34 项双臂任务编译为可泛化代码执行</h4>
+        <p>在 RoboDojo-Sim 四大套件全部 34 项任务（46 组标准与随机配置）上取得 <b>90.91</b> 平均分（完全成功率 <b>86.6%</b>），超过公开榜单所有已发布 VLA 与 Agent 方案；离线编译<b>零人工改码</b>，运行时<b>零大模型调用</b>。</p>
       </div>
       <div class="card">
         <div class="card-top"><span class="ix">02</span><span class="cbadge">2.05–3.43 h · 对比 RL</span></div>
@@ -737,9 +738,9 @@ footer p + p{margin-top:8px}
 <!-- 04 TWIN LOOPS & SIM LAB VS RL (MERGED 02 + 03) -->
 <section class="sec" id="workflow" aria-labelledby="wf-h">
   <span class="kicker">04 · 工作机制与 RL 同任务对照</span>
-  <h2 id="wf-h">运行期纯代码闭环、开发期回滚调试，以及与强化学习的同任务对照</h2>
+  <h2 id="wf-h">运行期可泛化代码闭环、开发期回滚编译，以及与强化学习的同任务对照</h2>
   <div class="prose">
-    <p>整套系统将运行期控制与开发期改码完全分开：<b>在测试与部署的单回合内</b>，机器人完全不调用大模型，只运行冻结的 Python 闭环控制程序（冻结 SAM 3 分割 + 主动腕部多视角几何定位 + 接触与视觉异常重试）；<b>在开发期的回合之间</b>，离线编程智能体利用仿真器可随时保存和回滚状态的特点，直接回到出错前的瞬间定点复现问题、批量对比不同改法，并将验证有效的通用模块合并进跨任务共享技能库。</p>
+    <p>整套系统将运行期执行与开发期编译完全分开：<b>在运行期的单回合内</b>，机器人完全不调用大模型，只运行编译后的 Python 闭环控制程序（冻结 SAM 3 分割 + 主动腕部多视角几何定位 + 接触与视觉异常重试），从而在随机布局与动态干扰下保持泛化；<b>在开发期的回合之间</b>，离线编程智能体利用仿真器可随时保存和回滚状态的特点，直接回到出错前的瞬间定点复现问题、批量对比不同改法，并将验证有效的通用模块合并进跨任务共享技能库。</p>
   </div>
 
   <figure class="fig">
@@ -812,12 +813,12 @@ footer p + p{margin-top:8px}
   </figure>
 
   <figure class="fig">
-    <div class="fig-h"><h3>回合间：编程智能体自主演进闭环</h3><small>全自主演进 · 零人工修改代码</small></div>
+    <div class="fig-h"><h3>开发期：离线智能体代码编译与迭代闭环</h3><small>离线自动编译 · 零人工修改代码</small></div>
     <svg class="dg wide" viewBox="0 0 1000 500" role="img" aria-labelledby="d2b-t d2b-d">
-      <title id="d2b-t">回合间编程智能体自主演进闭环</title>
-      <desc id="d2b-d">跨版本持续运行的全自主迭代闭环，回合间无需人工读日志或修改代码：执行当前程序、自动诊断瓶颈、运行状态回滚测试、提炼并合并可复用函数至共享技能库；无收益的候选改动自动丢弃。</desc>
+      <title id="d2b-t">开发期离线智能体代码编译与迭代闭环</title>
+      <desc id="d2b-d">跨版本持续运行的离线编译与迭代闭环，回合间无需人工读日志或修改代码：执行当前程序、自动诊断瓶颈、运行状态回滚测试、提炼并合并可复用函数至共享技能库；无收益的候选改动自动丢弃。</desc>
       <rect class="zone auto" x="1" y="1" width="998" height="498" rx="16"/>
-      <text class="k ka" x="28" y="34">全自主进化闭环 · SELF-EVOLUTION LOOP</text>
+      <text class="k ka" x="28" y="34">离线代码编译与迭代闭环 · OFFLINE COMPILATION LOOP</text>
       <text class="k" x="28" y="52">跨版本持续迭代 v1 → v2 → v3 …</text>
       <rect class="tag acc" x="710" y="20" width="262" height="34" rx="17"/>
       <circle class="noh" cx="732" cy="37" r="8"/><line class="noh" x1="726.3" y1="42.7" x2="737.7" y2="31.3"/>
@@ -878,9 +879,9 @@ footer p + p{margin-top:8px}
       <text class="lib-t c" x="822" y="457.5">共享技能库 → 跨任务复用与能力累积</text>
     </svg>
     <svg class="dg narrow" viewBox="0 0 380 892" role="img" aria-labelledby="d2bn-t">
-      <title id="d2bn-t">回合间全自主迭代闭环：无人工读日志或修改代码，依次执行当前程序、自主诊断瓶颈、状态回滚测试、提炼并合并技能。</title>
+      <title id="d2bn-t">开发期离线代码编译与迭代闭环：无人工读日志或修改代码，依次执行当前程序、自主诊断瓶颈、状态回滚测试、提炼并合并技能。</title>
       <rect class="zone auto" x="1" y="1" width="378" height="890" rx="14"/>
-      <text class="k ka" x="20" y="28">全自主进化闭环</text>
+      <text class="k ka" x="20" y="28">离线代码编译与迭代闭环</text>
       <text class="k" x="20" y="48">跨版本持续迭代 v1 → v2 → v3 …</text>
       <rect class="tag acc" x="20" y="66" width="340" height="40" rx="12"/>
       <circle class="noh" cx="44" cy="86" r="8"/><line class="noh" x1="38.3" y1="91.7" x2="49.7" y2="80.3"/>
@@ -942,13 +943,13 @@ footer p + p{margin-top:8px}
   <div id="lab">
     <aside class="note insight" aria-labelledby="ins-h">
       <span class="note-k">受控对照实验 · Push T 与多阶段任务（正面对比强化学习）</span>
-      <h3 id="ins-h">在同任务仿真对照中，自主代码演进在耗时、训练消耗与真机可迁移性上更具优势</h3>
-      <div class="vs" role="group" aria-label="Push T 同任务对照：RL 基线对比自主代码演进">
+      <h3 id="ins-h">在同任务仿真对照中，离线代码编译在耗时、训练消耗与真机可迁移性上更具优势</h3>
+      <div class="vs" role="group" aria-label="Push T 同任务对照：RL 基线对比离线代码编译">
         <div class="vs-c rl"><span class="vs-l">Push T 对照实验 · RL 基线</span><b class="num">5.0–7.5 h</b><p>跑完约 200 万环境步（约 13,000 个训练回合，Push T 6 轮共 33,000 次推动交互）的端到端训练耗时，在对照留出布局上达到 97.8% 成功率。</p></div>
         <div class="vs-x" aria-hidden="true">vs.</div>
-        <div class="vs-c code"><span class="vs-l">Push T 对照实验 · 自主代码演进</span><b class="num">2.05–3.43 h</b><p>首版自主演进总耗时（含仿真验证与智能体编码，Push T 对照仅 ~320 回合），在同组留出布局上达到 <b>99.6%</b>（v1.1 基准得分：标准 92.0 / 随机 93.3）。</p></div>
+        <div class="vs-c code"><span class="vs-l">Push T 对照实验 · 离线代码编译</span><b class="num">2.05–3.43 h</b><p>首版离线编译与验证总耗时（含仿真评估与智能体编码，Push T 对照仅 ~320 回合），在同组留出布局上达到 <b>99.6%</b>（v1.1 基准得分：标准 92.0 / 随机 93.3）。</p></div>
       </div>
-      <p><b>1. 真实耗时与训练消耗优势。</b>单纯对比交互回合数（约 13,000 回合 / 200 万步 vs. ~320 回合）容易忽略 RL 并发步进与智能体离线推理的单步耗时差；但按端到端墙钟时间核算，自主代码演进（含仿真评估与编码迭代）完成首版仅需 <b><span class="nw">2.05–3.43 小时</span></b>，而同环境下 RL 跑完 200 万环境步需 <b><span class="nw">5.0–7.5 小时</span></b>，且无需持续占用高负载长训算力。在 <i>Push T</i> 对照中，编程智能体直接从失败轨迹定位过冲，写出显式的“粗推+慢调”两段策略，在同一留出测试集上取得 99.6%（RL 为 97.8%）；同样在单杯抓取任务上，残差 RL 经 256 万环境步从 78% 提升至 93.3%，而轨迹诊断修正抓取几何后达到 99.7%。</p>
+      <p><b>1. 真实耗时与训练消耗优势。</b>单纯对比交互回合数（约 13,000 回合 / 200 万步 vs. ~320 回合）容易忽略 RL 并发步进与智能体离线推理的单步耗时差；但按端到端墙钟时间核算，离线代码编译（含仿真评估与编码迭代）完成首版仅需 <b><span class="nw">2.05–3.43 小时</span></b>，而同环境下 RL 跑完 200 万环境步需 <b><span class="nw">5.0–7.5 小时</span></b>，且无需持续占用高负载长训算力。在 <i>Push T</i> 对照中，编程智能体直接从失败轨迹定位过冲，写出显式的“粗推+慢调”两段策略，在同一留出测试集上取得 99.6%（RL 为 97.8%）；同样在单杯抓取任务上，残差 RL 经 256 万环境步从 78% 提升至 93.3%，而轨迹诊断修正抓取几何后达到 99.7%。</p>
       <p><b>2. 长程任务中的结构性策略调整。</b>在更长、接触更敏感的多阶段任务上，逐步探索噪声（在我们的 RL 基线中累计高达 3300 万环境步与 156 万残差转移）容易将物体从平行夹爪中震落，且难以靠随机扰动摸索出新的结构性策略（如绕过杯架立柱、提前预判传送带目标）；而从保存状态回滚对比仅用数百回合即带来 <b>+14 至 +48 分</b>的提升。</p>
       <p><b>3. RL 难以直接 Sim-to-Real 迁移，而显式控制代码可检查、易标定。</b>强化学习策略在百万级仿真步中极易隐式过拟合仿真器的接触动力学、摩擦参数、执行器延迟与渲染外观——在缺乏重度域随机化与高保真动力学对齐时，黑盒权重很难稳定迁移至真实机械臂，真机出现偏差也难以定位修正。相比之下，离线智能体产出的是基于标定运动学、几何约束与闭环检查的显式代码模块，既能跨任务直接复用，又可在真机部署时按物理标定参数直接调整，大幅降低 Sim-to-Real 迁移门槛。</p>
       <ul class="skills" aria-label="共享技能库示例">
@@ -1001,12 +1002,12 @@ footer p + p{margin-top:8px}
     <ul class="strip" aria-label="仿真实验核心成果">
       <li><b class="num">0</b><span>部署的强化学习黑盒策略数量</span></li>
       <li><b class="num">+5.02</b><span>15 轮受控仿真实验带来的基准提分（81.01 → 86.03）</span></li>
-      <li><b class="num">2.05–3.43 h</b><span>自主代码演进首版耗时（含仿真与编码，对比 2M 步 RL 需 <span class="nw">5.0–7.5 h）</span></span></li>
+      <li><b class="num">2.05–3.43 h</b><span>首版离线编译与验证耗时（含仿真与编码，对比 2M 步 RL 需 <span class="nw">5.0–7.5 h）</span></span></li>
     </ul>
   </div>
 
   <div class="case">
-    <h3>进化案例一：Hang Mugs（诊断最早碰撞根因，离散绕柱消除掉落）</h3>
+    <h3>编译迭代案例一：Hang Mugs（诊断最早碰撞根因，参数化绕柱消除掉落）</h3>
     <div class="prose">
       <p>早期版本曾反复微调杯柄套上挂钩的末端轨迹；智能体通过失败回放定位到真正根因发生在更早阶段：摆臂转移途中杯身擦碰了中央立柱。加入净空检测并自动绕行外侧路径点后，中途掉落次数直接从 <b>37 降至 0</b>，标准模式得分跃升至 <b>90.5</b>。</p>
     </div>
@@ -1018,7 +1019,7 @@ footer p + p{margin-top:8px}
   </div>
 
   <div class="case">
-    <h3>进化案例二：Push T（首版 2.05–3.43 h 演化“粗推+慢调”达 99.6%，耗时更短且反超 2M 步 RL）</h3>
+    <h3>编译迭代案例二：Push T（首版 2.05–3.43 h 编译出“粗推+慢调”达 99.6%，耗时更短且反超 2M 步 RL）</h3>
     <div class="pair">
       <figure><div class="vhead"><span>改进前（单次开环直推）</span><span class="sc">0 / 100</span></div><video src="assets/push-t/V2R-s112-10.mp4" poster="assets/push-t/V2R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T 改进前留出测试布局"></video></figure>
       <figure><div class="vhead"><span>改进后（预留余量 + 重观测微推）</span><span class="sc win">100 / 100</span></div><video src="assets/push-t/V3R-s112-10.mp4" poster="assets/push-t/V3R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T 改进后同一留出测试布局"></video></figure>
@@ -1027,7 +1028,7 @@ footer p + p{margin-top:8px}
   </div>
 
   <div class="case">
-    <h3>进化案例三：Put Bottles into Dustbin（外侧安全弧线保护直立干扰物）</h3>
+    <h3>编译迭代案例三：Put Bottles into Dustbin（外侧安全弧线保护直立干扰物）</h3>
     <div class="pair">
       <figure><div class="vhead"><span>未校验高位路径</span><span class="sc">25 / 100</span></div><video src="assets/bottle-routes/V3R.mp4" poster="assets/bottle-routes/V3R.jpg" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 高位路径碰倒瓶子"></video></figure>
       <figure><div class="vhead"><span>安全外侧绕行弧线</span><span class="sc win">100 / 100</span></div><video src="assets/bottle-routes/V4R.mp4" poster="assets/bottle-routes/V4R.jpg" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin 外侧绕行全部入桶"></video></figure>

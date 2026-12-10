@@ -2,7 +2,7 @@
 
 **Leap-OS Preview is WorldLeap’s Robot-Use Agent for general-purpose manipulation.** An offline coding agent develops and refines executable robot skills. During an episode, frozen Python programs combine RGB perception, calibrated geometry, and feedback control to command an ARX X5 dual-arm robot.
 
-[Technical report (EN)](http://117.23.60.82:18092/) · [中文报告](http://117.23.60.82:18092/zh.html) · [Evaluation summary](eval_result/RoboDojo/_summary.md) · [Raw results](eval_result/RoboDojo) · [XPolicyLab integration](https://github.com/XPolicyLab/XPolicyLab/pull/284)
+[Technical report (EN)](https://worldleap-ai.github.io/Leap-OS-Preview/) · [中文报告](https://worldleap-ai.github.io/Leap-OS-Preview/zh.html) · [Evaluation summary](eval_result/RoboDojo/_summary.md) · [Raw results](eval_result/RoboDojo) · [XPolicyLab integration](https://github.com/XPolicyLab/XPolicyLab/pull/284)
 
 ## How it works
 
@@ -10,7 +10,7 @@
 
 **Online execution.** The evaluator loads a frozen bundle for the requested task. Inside that bundle, the runtime matches the instruction to a prewritten workflow. The workflow uses head and wrist RGB, joint state, end-effector poses, and calibrated robot and camera geometry to emit joint targets and gripper commands. Frozen SAM 3 provides segmentation. Some skills also use monocular depth estimated from RGB with Depth Anything V2. The coding agent runs during development, outside the robot’s control loop.
 
-For example, the [Hang Mugs workflow](code_policy/hang_mugs/V4R/rdskills/scripts/hang_mugs.py) routes the mug around the rack’s central post when a direct transfer has insufficient clearance. The [Push T workflow](code_policy/push_T/V5R/rdskills/scripts/push.py) combines coarse pushing with visual re-observation and fine adjustment. The report includes the failure analyses that led to these changes. [Technical report (EN)](http://117.23.60.82:18092/) · [中文报告](http://117.23.60.82:18092/zh.html)
+For example, the [Hang Mugs workflow](code_policy/hang_mugs/V4R/rdskills/scripts/hang_mugs.py) routes the mug around the rack’s central post when a direct transfer has insufficient clearance. The [Push T workflow](code_policy/push_T/V5R/rdskills/scripts/push.py) combines coarse pushing with visual re-observation and fine adjustment. The report includes the failure analyses that led to these changes. [Technical report (EN)](https://worldleap-ai.github.io/Leap-OS-Preview/) · [中文报告](https://worldleap-ai.github.io/Leap-OS-Preview/zh.html)
 
 ## RoboDojo-Sim results
 
@@ -33,7 +33,7 @@ The aggregate weights suite means equally. Values are means and population stand
 
 These are the archived local results. We requested evaluation as a starred Agent entry because development uses simulator feedback and execution uses task-specific programs prepared offline. The committee determines the official evaluation outcome. Both the technical report and the numbers above match the committed episode records. [Benchmark protocol](https://robodojo-benchmark.com/leaderboard/protocol?lang=en) · [Per-task and per-seed results](eval_result/RoboDojo/_summary.md)
 
-The report also describes a UR12e fastener-assembly hardware proof of concept. This repository packages the ARX X5 simulation policies. The hardware demonstration has its own calibration and evaluation scope. [Hardware demonstration (EN)](http://117.23.60.82:18092/#sim2real) · [硬件演示 (中文)](http://117.23.60.82:18092/zh.html#sim2real)
+The report also describes a UR12e fastener-assembly hardware proof of concept. This repository packages the ARX X5 simulation policies. The hardware demonstration has its own calibration and evaluation scope. [Hardware demonstration (EN)](https://worldleap-ai.github.io/Leap-OS-Preview/#sim2real) · [硬件演示 (中文)](https://worldleap-ai.github.io/Leap-OS-Preview/zh.html#sim2real)
 
 ## Repository contents
 

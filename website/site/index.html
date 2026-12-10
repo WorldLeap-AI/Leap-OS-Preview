@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Leap OS Preview — Self-Evolving Robot-Use Agents for General Manipulation</title>
-<meta name="description" content="Leap OS Preview: beyond stop-and-wait online VLMs and black-box RL, self-evolving Robot-Use Agents (RUAs) evolve explicit manipulation skills in code space. Achieves #1 on RoboDojo-Sim (90.91 mean score, 86.6% full success across 34 tasks) and transfers without retraining to a physical UR12e workcell.">
+<title>Leap OS Preview — Compiling Offline Robot-Use Agents into Pure-Code Test-Time Execution</title>
+<meta name="description" content="Leap OS Preview compiles offline Robot-Use Agent (RUA) development into pure-code test-time execution with zero runtime LLM/VLM calls. Achieves #1 on RoboDojo-Sim (90.91 mean score, 86.6% full success across 34 tasks) and transfers without retraining to a physical UR12e workcell.">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link rel="stylesheet" href="./fonts.css">
 <style>
@@ -391,10 +391,10 @@ footer p + p{margin-top:8px}
 
 <!-- HERO + DUAL SHOWCASE -->
 <section class="hero" id="introduction" aria-labelledby="title">
-  <span class="eyebrow">Robot-Use Agent · Code-Space Policy Self-Evolution</span>
-  <h1 id="title"><em>Leap OS Preview</em>: self-evolving <span class="nw">Robot-Use Agents</span> for general manipulation.</h1>
+  <span class="eyebrow">Offline Robot-Use Agent · Zero-LLM Test-Time Execution</span>
+  <h1 id="title"><em>Leap OS Preview</em>: compiling offline <span class="nw">Robot-Use Agents</span> into pure-code test-time execution.</h1>
   <div class="lede-grid">
-    <p class="lede">Leap OS Preview is a <b>self-evolving Robot-Use Agent (RUA)</b> system for general-purpose manipulation. Unlike <b>stop-and-wait online VLM Direct Control</b> that pauses the robot on every cloud reasoning turn, and unlike <b>black-box Reinforcement Learning (RL)</b> that burns millions of noisy steps overfitting simulator dynamics, autonomous coding agents evolve policies in <b>explicit code space</b> offline—diagnosing root causes from failure traces, running counterfactual state-restore replays, and compiling inspectable skills for <b>millisecond-rate, zero-API-cost runtime execution</b> that transfers cleanly to real hardware.</p>
+    <p class="lede">Leap OS Preview compiles <b>offline Robot-Use Agent (RUA) development into pure-code test-time execution</b>. Even when existing embodied agents summarize reusable skill libraries, most still query a VLM or LLM online at test time to plan or invoke skills—incurring <b>stop-and-wait</b> latency and ongoing API cost—while Reinforcement Learning (RL) burns millions of noisy steps updating opaque neural weights. We move the coding agent completely out of the runtime loop: offline in simulation, it inspects failure traces, restores saved states to compare candidate fixes, and outputs <b>frozen, LLM-free Python closed-loop programs</b> that run at millisecond rates and transfer directly to real hardware.</p>
     <p class="lede">Evaluated across all 34 dual-arm tasks (46 configurations) of the four RoboDojo-Sim suites using pure RGB cameras, joint states, and calibrated kinematics, Leap OS Preview achieves a <b>90.91</b> mean score and <b>86.6%</b> suite-averaged full success—<b>ranking #1 above every published entry on the public leaderboard</b> (<b>94.0</b> mean on the 8 fine-tolerance Precision tasks)—while the exact same upper-layer program transfers without neural retraining to a <b>physical UR12e assembly cell</b>.</p>
   </div>
 </section>
@@ -423,34 +423,34 @@ footer p + p{margin-top:8px}
 <!-- 01 PARADIGM SHIFT (MERGED WITH CONVEYOR TIMING) -->
 <section class="sec" id="intro" aria-labelledby="intro-h">
   <span class="kicker">01 · Paradigm Shift</span>
-  <h2 id="intro-h">Beyond stop-and-wait VLMs and black-box RL: policy self-evolution in code space</h2>
+  <h2 id="intro-h">Agents write code offline, pure code runs at test time: comparison with online agents and RL</h2>
   <div class="prose">
-    <p>Building generalist robot policies around foundation models currently faces two structural bottlenecks. First, <b>Online Direct Control</b> keeps a heavy VLM/agent inside the real-time control loop—reading camera frames and waiting seconds on cloud inference at every step in a <b>stop-and-wait</b> cycle. Second, <b>black-box Reinforcement Learning (RL) and end-to-end VLA fine-tuning</b> run fast at deployment, but rely on noisy parameter-space exploration across millions of steps that struggles with discrete strategy leaps and severely overfits simulator physics.</p>
-    <p><b>Against Online Direct Control: eliminating stop-and-wait latency.</b> Leap OS Preview shifts heavy reasoning, experimentation, and code evolution offline. What runs on the robot is a compiled closed-loop skill program—pairing fast local vision keyframes (frozen SAM 3) with millisecond-rate continuous joint tracking and recovery guards—delivering smooth motion on dynamic conveyors and zero cloud API cost per episode.</p>
-    <p><b>Against Black-Box RL: lower end-to-end wall-clock cost and clean Sim-to-Real transfer.</b> While RL also uses simulation rollouts, random action noise over millions of steps requires <b>5.0–7.5 hours</b> of sustained training compute for 2M steps, dislodges objects from parallel-jaw grasps, and implicitly overfits simulator contact dynamics, friction parameters, actuator lag, and rendering artifacts—making physical transfer brittle and opaque to debug. By turning the simulator into a <b>controlled scientific lab in explicit code and 3D geometry</b> (trace diagnosis → state-restore counterfactual replays → parameter plateau sweeps), Leap OS Preview reaches a working first evolved version in <b>2.05–3.43 hours</b> wall-clock time and produces <b>auditable, cross-task white-box skills that calibrate transparently onto real hardware</b>.</p>
+    <p>Building generalist robot policies around foundation models currently faces two structural bottlenecks. First, <b>Online Agents and Direct Control</b>—even online RUAs that maintain summarized skill libraries—still keep a VLM or LLM inside the test-time loop to read camera frames or sequence skills, pausing the robot on multi-second cloud turns in a <b>stop-and-wait</b> cycle. Second, <b>black-box Reinforcement Learning (RL) and end-to-end VLA fine-tuning</b> run fast at deployment, but rely on noisy parameter-space exploration across millions of steps that struggles to discover structural changes and overfits simulator physics.</p>
+    <p><b>Against Online Agents / Direct Control: zero test-time LLM calls, zero stop-and-wait.</b> Leap OS Preview invokes the coding agent strictly during offline development. At test and deployment time, the robot runs a frozen Python closed-loop program—pairing local frozen vision segmentation (SAM 3) with millisecond-rate continuous joint tracking, contact checks, and retry logic—delivering smooth motion on dynamic conveyors and zero cloud API cost per episode.</p>
+    <p><b>Against Black-Box RL: lower wall-clock development cost and inspectable Sim-to-Real transfer.</b> While RL also uses simulation rollouts, random action noise over millions of steps requires <b>5.0–7.5 hours</b> of sustained training compute for 2M steps, dislodges objects from parallel-jaw grasps, and implicitly overfits simulator contact dynamics, friction parameters, actuator lag, and rendering details—making physical transfer brittle and hard to debug. Using simulator <b>state save-and-restore</b> to rewind to failure points, compare candidate edits from identical states, and sweep stable parameter ranges, Leap OS Preview reaches a working first program in <b>2.05–3.43 hours</b> wall-clock time and extracts <b>readable, cross-task Python routines that calibrate directly onto real hardware</b>.</p>
   </div>
 
-  <div class="paradigms" role="region" aria-label="Comparison of three embodied policy paradigms">
+  <div class="paradigms" role="region" aria-label="Comparison of three embodied policy approaches">
     <article class="pcol">
       <div class="pcol-head">
-        <span class="pcol-k">Path A · Online Inference</span>
-        <h3>Online Agent · Direct Control</h3>
-        <span class="pcol-sub">Foundation model sits inside the live control loop</span>
+        <span class="pcol-k">Path A · Test-Time Model Calls</span>
+        <h3>Online Agent / Direct Control</h3>
+        <span class="pcol-sub">LLM/VLM stays inside the test-time loop to act or chain skills</span>
       </div>
       <div class="pstage">
-        <span class="pstage-l">Offline Phase</span>
-        <div class="pstage-flow">No code evolution · frozen low-level weights</div>
-        <div class="pstage-note">Visuomotor ceiling (VLA / WAM / IK) is fixed before deployment</div>
+        <span class="pstage-l">Development Phase</span>
+        <div class="pstage-flow">Frozen low-level control (or high-level skill wrappers)</div>
+        <div class="pstage-note">Low-level visuomotor precision (VLA / WAM / IK) is fixed before testing</div>
       </div>
       <div class="pstage">
-        <span class="pstage-l">Runtime Control Loop</span>
-        <div class="pstage-flow">Camera frame → slow cloud VLM turn → action chunk</div>
-        <div class="pstage-note">Multi-second pause at every decision; robot moves in stop-and-wait bursts</div>
+        <span class="pstage-l">Test / Deployment Loop</span>
+        <div class="pstage-flow">Camera frame → cloud VLM/LLM turn → action or skill call</div>
+        <div class="pstage-note">Multi-second wait on every decision or skill switch; stop-and-wait motion</div>
       </div>
       <ul class="plist">
-        <li><span class="ic-no">✕</span><span><b>Stop-and-wait latency:</b> misses moving targets on paced conveyors</span></li>
-        <li><span class="ic-no">✕</span><span><b>Ongoing API cost:</b> inference cost scales linearly with every episode</span></li>
-        <li><span class="ic-no">✕</span><span><b>No low-level self-repair:</b> prompting cannot fix sub-centimeter motion errors</span></li>
+        <li><span class="ic-no">✕</span><span><b>Stop-and-wait latency:</b> waiting on model turns misses moving conveyor targets</span></li>
+        <li><span class="ic-no">✕</span><span><b>Ongoing API cost:</b> inference cost scales linearly with every test episode</span></li>
+        <li><span class="ic-no">✕</span><span><b>Fixed low-level precision:</b> online prompting cannot rewrite low-level control</span></li>
       </ul>
     </article>
 
@@ -458,45 +458,45 @@ footer p + p{margin-top:8px}
       <div class="pcol-head">
         <span class="pcol-k">Path B · Weight-Space Search</span>
         <h3>Black-Box RL / End-to-End VLA</h3>
-        <span class="pcol-sub">Noisy trial-and-error baked into opaque neural weights</span>
+        <span class="pcol-sub">Noisy trial-and-error locked inside opaque neural weights</span>
       </div>
       <div class="pstage">
-        <span class="pstage-l">Offline Phase</span>
+        <span class="pstage-l">Development Phase</span>
         <div class="pstage-flow">Millions of noisy steps → black-box gradient updates</div>
-        <div class="pstage-note">Heavy training compute, brittle reward shaping, and single-task checkpoints</div>
+        <div class="pstage-note">Heavy training compute, sensitive reward shaping, single-task checkpoints</div>
       </div>
       <div class="pstage">
-        <span class="pstage-l">Runtime Control Loop</span>
+        <span class="pstage-l">Test / Deployment Loop</span>
         <div class="pstage-flow">Camera frame → black-box forward pass → joint action</div>
-        <div class="pstage-note">Fast inference, but uninspectable behavior with no explicit recovery guarantees</div>
+        <div class="pstage-note">Fast forward pass, but uninspectable logic with no explicit recovery checks</div>
       </div>
       <ul class="plist">
-        <li><span class="ic-no">✕</span><span><b>Slow wall-clock &amp; discrete blind spots:</b> <span class="nw">5.0–7.5 h</span> for 2M steps; noise drops grasped parts and misses detours/handovers</span></li>
+        <li><span class="ic-no">✕</span><span><b>Long training &amp; structural blind spots:</b> <span class="nw">5.0–7.5 h</span> for 2M steps; noise drops grasped parts and misses detours/handovers</span></li>
         <li><span class="ic-no">✕</span><span><b>Fragile Sim-to-Real transfer:</b> overfits simulator contact, friction, actuator lag &amp; rendering</span></li>
-        <li><span class="ic-no">✕</span><span><b>Single-task silos:</b> opaque weights cannot be audited or modularly recombined</span></li>
+        <li><span class="ic-no">✕</span><span><b>Hard to decompose or reuse:</b> capabilities stay locked in task-specific neural weights</span></li>
       </ul>
     </article>
 
     <article class="pcol ours">
       <div class="pcol-head">
-        <span class="pcol-k">Path C · Ours (White-Box Upgrade)</span>
-        <h3>Leap OS · Code-Space Evolution</h3>
-        <span class="pcol-sub">Offline scientific code evolution, fast white-box runtime</span>
+        <span class="pcol-k">Path C · Ours (Zero-LLM Runtime)</span>
+        <h3>Leap OS · Offline Coding, Pure-Code Runtime</h3>
+        <span class="pcol-sub">Agent writes &amp; debugs code offline; frozen Python runs the robot</span>
       </div>
       <div class="pstage off">
-        <span class="pstage-l">Offline · Autonomous Evolution (v1 → vN)</span>
-        <div class="pstage-flow">Trace root-cause → state-restore probes → skill library</div>
-        <div class="pstage-note"><b>First version in <span class="nw">2.05–3.43 h</span></b> · 0 human edits · compounds across tasks</div>
+        <span class="pstage-l">Development · Offline Code Iteration (v1 → vN)</span>
+        <div class="pstage-flow">Trace diagnosis → state-restore comparisons → shared library</div>
+        <div class="pstage-note"><b>First version in <span class="nw">2.05–3.43 h</span></b> · 0 human edits · reuses directly across tasks</div>
       </div>
       <div class="pstage run">
-        <span class="pstage-l">Runtime · High-Speed &amp; Low-Cost</span>
-        <div class="pstage-flow">RGB + joints → compiled skill (active 3D + guards)</div>
-        <div class="pstage-note">Continuous joint tracking + closed-loop visual/contact checks &amp; automatic retry</div>
+        <span class="pstage-l">Test / Deployment Loop · Pure Code</span>
+        <div class="pstage-flow">RGB + joints → frozen Python program (active 3D + guards)</div>
+        <div class="pstage-note"><b>0 LLM calls</b> · continuous joint tracking + closed-loop visual/contact retry</div>
       </div>
       <ul class="plist">
-        <li><span class="ic-ok">✓</span><span><b>Zero stop-and-wait:</b> real-time continuous tracking with zero cloud API cost</span></li>
-        <li><span class="ic-ok">✓</span><span><b>Faster wall-clock &amp; discrete leaps:</b> discovers detours &amp; bimanual handovers without heavy training</span></li>
-        <li><span class="ic-ok">✓</span><span><b>Auditable Sim-to-Real transfer:</b> calibrated kinematics &amp; guards tune transparently on hardware</span></li>
+        <li><span class="ic-ok">✓</span><span><b>Zero test-time LLM calls:</b> no stop-and-wait, continuous tracking, zero API cost</span></li>
+        <li><span class="ic-ok">✓</span><span><b>Faster dev &amp; structural edits:</b> writes detours &amp; bimanual handovers without heavy training</span></li>
+        <li><span class="ic-ok">✓</span><span><b>Readable &amp; easy to calibrate:</b> explicit kinematics &amp; guards tune directly on hardware</span></li>
       </ul>
     </article>
   </div>
@@ -551,18 +551,18 @@ footer p + p{margin-top:8px}
   <div class="contrib-box" aria-labelledby="contrib-h">
     <div class="contrib-head">
       <span class="kicker">Key Contributions</span>
-      <h3 id="contrib-h">Four technical pillars of Leap OS Preview</h3>
+      <h3 id="contrib-h">Core results and system design</h3>
     </div>
     <div class="cards">
       <div class="card">
         <div class="card-top"><span class="ix">01</span><span class="cbadge">90.91 · #1 Public</span></div>
-        <h4>34-task autonomous code evolution</h4>
-        <p>Reaches a <b>90.91</b> mean score (<b>86.6%</b> full success) across all 34 tasks and 46 configurations of the four RoboDojo-Sim suites—surpassing every published VLA and Agent entry with <b>zero human code edits</b> after initialization.</p>
+        <h4>34-task pure-code test-time execution</h4>
+        <p>Reaches a <b>90.91</b> mean score (<b>86.6%</b> full success) across all 34 tasks and 46 configurations of the four RoboDojo-Sim suites—surpassing every published VLA and Agent entry with <b>zero human code edits</b> in development and <b>zero LLM calls</b> at evaluation.</p>
       </div>
       <div class="card">
         <div class="card-top"><span class="ix">02</span><span class="cbadge">2.05–3.43 h · vs. RL</span></div>
-        <h4>Lower wall-clock cost &amp; transferable white-box skills</h4>
-        <p>Reaches a first evolved version in <b><span class="nw">2.05–3.43 h</span></b> end-to-end (vs. <span class="nw">5.0–7.5 h</span> for 2M-step RL), adds <b>+5.02 points</b> across 15 controlled lab rounds, and avoids black-box RL overfitting to simulator contact physics.</p>
+        <h4>Lower wall-clock cost &amp; inspectable code modules</h4>
+        <p>Reaches a first working version in <b><span class="nw">2.05–3.43 h</span></b> end-to-end (vs. <span class="nw">5.0–7.5 h</span> for 2M-step RL), adds <b>+5.02 points</b> across 15 state-restore test rounds, and avoids black-box RL overfitting to simulator contact physics.</p>
       </div>
       <div class="card">
         <div class="card-top"><span class="ix">03</span><span class="cbadge">94.0 Mean · Active RGB</span></div>
@@ -596,7 +596,7 @@ footer p + p{margin-top:8px}
     </figure>
 
     <div class="belief">
-      <div class="fig-h"><h3>RGB-based precision: frozen SAM 3, active vision, and white-box geometry</h3><small>8 FINE-TOLERANCE TASKS · RGB VISION + PROPRIOCEPTION &amp; CALIBRATION · NO DEPTH OR MESHES</small></div>
+      <div class="fig-h"><h3>RGB-based precision: frozen SAM 3, active vision, and calibrated 3D geometry</h3><small>8 FINE-TOLERANCE TASKS · RGB VISION + PROPRIOCEPTION &amp; CALIBRATION · NO DEPTH OR MESHES</small></div>
       <div class="prose">
         <p><b>System-level precision without depth sensors or object meshes.</b> A widespread assumption in robot learning is that explicit, agent-written code cannot solve fine-tolerance manipulation from RGB vision alone, and that precision insertion requires end-to-end visuomotor networks. Visual input in Leap OS Preview is RGB-only—three cameras (overhead plus two wrists) with no depth sensors and no object meshes—paired with robot proprioception, camera calibration, and kinematics. Across the 34 benchmark tasks, evolved skills reach <b>90.91</b> overall and <b>94.0</b> on the eight Precision tasks (93.1% full success), compared with Era0’s published 43.26 (36.1% full success) and π0.5’s 12.40. Keeping SAM 3 frozen preserves rich pretrained open-world segmentation features rather than overwriting them with narrow low-dimensional action gradients.</p>
         <p><b>Audited <span class="nw">9–47&nbsp;mm</span> RGB errors and on-demand active vision.</b> Even in simulation with clean calibration, pure RGB silhouettes without depth maps or meshes carry centimeter-scale errors. Audited offline against simulator ground truth, a single overhead view exhibits <span class="nw">9–20&nbsp;mm</span> median center error (<span class="nw">20.0&nbsp;mm</span> on concave bowls) and <span class="nw">11–25&nbsp;mm</span> on cluttered figurines, while a single frontal wrist view stretches upright bottles by <span class="nw">30–47&nbsp;mm</span> along the viewing ray. Transparent glass tubes retain <span class="nw">7.6–11&nbsp;mm</span> mask-boundary drift across three views, and visual centroids of hammers and wrenches sit <span class="nw">9–16&nbsp;mm</span> from their true centers of mass. Rather than passively feeding whole-scene frames into coarse tokens, Leap OS Preview uses agent-planned <b>active vision</b>: scripts run a fast overhead check for coarse routing, then actively bring wrist cameras within centimeters of precision targets—keyholes, charging ports, screw heads, bowl rims—from collision-free side and top viewpoints via forward kinematics and hand-eye calibration, tightening simulator-audited alignment on opaque targets to <span class="nw">0.2–1.2&nbsp;mm</span> on demand.</p>
@@ -640,7 +640,7 @@ footer p + p{margin-top:8px}
       <desc id="d4-d">The upper layer transfers directly without code rewrites or weight retraining: task sequencing, active viewpoints, grasp family choice, collision-free arcs, and visual post-checks. A hardware interface and calibration layer sits in between. The lower layer is re-calibrated locally on the robot via brief sweeps: camera and workspace frames, arm speed and servo lag, and millimeter contact thresholds.</desc>
       <rect class="layer-up" x="1" y="1" width="998" height="168" rx="14"/>
       <text class="k ka" x="28" y="36">TRANSFERS DIRECTLY · NO REWRITE OR RETRAINING</text>
-      <text class="s e" x="972" y="36">discrete task logic &amp; white-box skills</text>
+      <text class="s e" x="972" y="36">discrete task logic &amp; shared skill code</text>
       <rect class="box acc" x="28" y="62" width="179" height="80" rx="9"/>
       <text class="t2 c" x="117.5" y="97">Task Sequencing</text>
       <text class="s2 c" x="117.5" y="118">bimanual &amp; multi-stage order</text>
@@ -735,10 +735,10 @@ footer p + p{margin-top:8px}
 
 <!-- 04 TWIN LOOPS & SIM LAB VS RL -->
 <section class="sec" id="workflow" aria-labelledby="wf-h">
-  <span class="kicker">04 · Method &amp; Controlled RL Comparison</span>
-  <h2 id="wf-h">Two loops on two timescales, and controlled Sim-Lab studies against RL</h2>
+  <span class="kicker">04 · System Workflow &amp; Matched RL Study</span>
+  <h2 id="wf-h">Pure-code runtime loop, offline state-restore debugging, and matched RL comparisons</h2>
   <div class="prose">
-    <p>How do autonomous coding agents outperform black-box RL and end-to-end policies with zero human code edits? Through <b>two decoupled loops on two timescales</b>: <b>within an episode</b>, the robot runs a high-speed white-box closed-loop program (frozen SAM 3 + active multi-view wrist geometry + guarded contact/visual retry); <b>between episodes</b>, the coding agent turns privileged simulator state-resets into a fast, zero-wear <b>controlled scientific lab</b>—isolating earliest failure root causes and distilling validated fixes into a shared cross-task skill library.</p>
+    <p>Development and deployment run as two completely separate loops: <b>within a test or deployment episode</b>, no LLM or VLM is called—the robot executes a frozen Python closed-loop program (frozen SAM 3 segmentation + active multi-view wrist geometry + contact and visual retry guards); <b>between episodes during offline development</b>, the coding agent uses simulator state save-and-restore to rewind directly to pre-failure states, compare candidate fixes under identical conditions, and merge verified routines into a shared cross-task skill library.</p>
   </div>
 
   <figure class="fig">
@@ -818,7 +818,7 @@ footer p + p{margin-top:8px}
     <div class="fig-h"><h3>Between episodes: the autonomous evolution loop</h3><small>FULLY AUTONOMOUS · ZERO HUMAN CODING IN THE LOOP</small></div>
     <svg class="dg wide" viewBox="0 0 1000 500" role="img" aria-labelledby="d2b-t d2b-d">
       <title id="d2b-t">The autonomous agent loop between episodes</title>
-      <desc id="d2b-d">A dashed boundary marks an autonomous self-improvement loop that runs across versions without human log-reading or policy-code edits between rounds. At the top, the autonomous coding agent reads traces, forms a hypothesis, designs simulator probes, and rewrites and commits code; it drives all four stages: execute current program, self-diagnose bottleneck, run controlled simulator experiments, and distill reusable skills into the shared skill library.</desc>
+      <desc id="d2b-d">A dashed boundary marks an autonomous code-iteration loop that runs across versions without human log-reading or policy-code edits between rounds. At the top, the autonomous coding agent reads traces, forms a hypothesis, writes state-restore tests, and rewrites and commits code; it drives all four stages: execute current program, self-diagnose bottleneck, run controlled simulator experiments, and merge reusable skills into the shared skill library.</desc>
       <rect class="zone auto" x="1" y="1" width="998" height="498" rx="16"/>
       <text class="k ka" x="28" y="34">AUTONOMOUS SELF-IMPROVEMENT LOOP</text>
       <text class="k" x="28" y="52">RUNS CONTINUOUSLY ACROSS VERSIONS v1 → v2 → v3 …</text>
@@ -832,7 +832,7 @@ footer p + p{margin-top:8px}
       <line class="ln" x1="292.2" y1="127" x2="314.2" y2="127" marker-end="url(#ah)"/>
       <rect class="tag acc" x="318.2" y="114" width="125.5" height="26" rx="13"/><text class="s2 c" x="381" y="131.5">forms hypothesis</text>
       <line class="ln" x1="447.8" y1="127" x2="469.8" y2="127" marker-end="url(#ah)"/>
-      <rect class="tag acc" x="473.8" y="114" width="138" height="26" rx="13"/><text class="s2 c" x="542.8" y="131.5">designs sim probes</text>
+      <rect class="tag acc" x="473.8" y="114" width="138" height="26" rx="13"/><text class="s2 c" x="542.8" y="131.5">writes restore tests</text>
       <line class="ln" x1="615.8" y1="127" x2="637.8" y2="127" marker-end="url(#ah)"/>
       <rect class="tag acc" x="641.8" y="114" width="168.5" height="26" rx="13"/><text class="s2 c" x="726" y="131.5">rewrites &amp; commits code</text>
       <path class="ln bus" d="M500 158 V174 M128 174 H872"/>
@@ -864,7 +864,7 @@ footer p + p{margin-top:8px}
       <line class="ln" x1="726" y1="250" x2="769" y2="250" marker-end="url(#ah)"/>
       <rect class="box acc" x="772" y="200" width="200" height="100" rx="10"/>
       <circle class="badge" cx="796" cy="200" r="13"/><text class="n c" x="796" y="204.5">4</text>
-      <text class="t c" x="872" y="233">Distill &amp; Commit</text>
+      <text class="t c" x="872" y="233">Extract &amp; Commit</text>
       <text class="t c" x="872" y="252">Reusable Skill</text>
       <text class="s2 c" x="872" y="274">turn validated fix into</text>
       <text class="s2 c" x="872" y="290">a shared library skill</text>
@@ -878,7 +878,7 @@ footer p + p{margin-top:8px}
       <text class="k ka" x="142" y="372">↻ NEXT VERSION</text>
       <rect class="pill pass" x="288.5" y="390" width="463" height="28" rx="14"/>
       <circle class="ok" cx="308.5" cy="404" r="7"/><path class="ok-t" d="M305.1 404.3 l2.4 2.4 l4.4 -4.8"/>
-      <text class="s2" x="322.5" y="408.2"><tspan class="ps">COMMIT</tspan>  → freeze next version &amp; distill skill into Shared Skill Library</text>
+      <text class="s2" x="322.5" y="408.2"><tspan class="ps">COMMIT</tspan>  → freeze next version &amp; merge routine into Shared Skill Library</text>
       <circle class="dot" cx="932" cy="404" r="4.5"/>
       <line class="ln pass" x1="932" y1="404" x2="932" y2="433" marker-end="url(#ahA)"/>
       <rect class="lib" x="659" y="436" width="313" height="34" rx="17"/>
@@ -899,7 +899,7 @@ footer p + p{margin-top:8px}
       <text class="h c" x="190" y="166">Autonomous Coding Agent</text>
       <rect class="tag acc" x="28" y="180" width="158" height="26" rx="13"/><text class="s2 c" x="107" y="197.5">reads traces</text>
       <rect class="tag acc" x="194" y="180" width="158" height="26" rx="13"/><text class="s2 c" x="273" y="197.5">forms hypothesis</text>
-      <rect class="tag acc" x="28" y="216" width="158" height="26" rx="13"/><text class="s2 c" x="107" y="233.5">designs sim probes</text>
+      <rect class="tag acc" x="28" y="216" width="158" height="26" rx="13"/><text class="s2 c" x="107" y="233.5">writes restore tests</text>
       <rect class="tag acc" x="194" y="216" width="158" height="26" rx="13"/><text class="s2 c" x="273" y="233.5">rewrites &amp; commits code</text>
       <line class="ln acc" x1="190" y1="258" x2="190" y2="280" marker-end="url(#ahA)"/>
 
@@ -923,7 +923,7 @@ footer p + p{margin-top:8px}
       <line class="ln" x1="190" y1="585" x2="190" y2="605" marker-end="url(#ah)"/>
       <rect class="box acc" x="46" y="608" width="288" height="84" rx="10"/>
       <circle class="badge" cx="70" cy="608" r="13"/><text class="n c" x="70" y="612.5">4</text>
-      <text class="t" x="62" y="639">Distill &amp; Commit Skill</text>
+      <text class="t" x="62" y="639">Extract &amp; Commit Skill</text>
       <text class="s2" x="62" y="661">turn validated fix into</text>
       <text class="s2" x="62" y="677">a shared library skill</text>
 
@@ -934,7 +934,7 @@ footer p + p{margin-top:8px}
       <circle class="ok" cx="64" cy="745" r="9"/><path class="ok-t" d="M59.5 745.5 l3 3 l5.5 -6"/>
       <text class="t2" x="80" y="750">Commit</text>
       <text class="s2" x="58" y="773">freeze next version</text>
-      <text class="s2" x="58" y="789">&amp; distill the skill</text>
+      <text class="s2" x="58" y="789">&amp; merge the routine</text>
       <text class="s2" x="58" y="805">into the library</text>
       <rect class="box warn" x="194" y="722" width="140" height="96" rx="10"/>
       <line class="xw" x1="207" y1="740" x2="217" y2="750"/><line class="xw" x1="217" y1="740" x2="207" y2="750"/>
@@ -987,8 +987,8 @@ footer p + p{margin-top:8px}
           </svg>
         </div>
         <div class="txt">
-          <h3>Probe 1: Parameter plateau sweeps</h3>
-          <p>Restore an exact pre-contact state, sweep one controller parameter, and pick the <b>center of a broad success plateau</b> rather than overfitting a fragile simulator edge—used for screw descent per turn and mug detour margins.</p>
+          <h3>Method 1: Parameter plateau sweeps</h3>
+          <p>Restore an exact pre-contact state, sweep one controller parameter, and pick the <b>center of a broad success range</b> rather than a fragile simulator boundary—used for screw descent per turn and mug detour margins.</p>
         </div>
       </article>
       <article class="probe">
@@ -1007,8 +1007,8 @@ footer p + p{margin-top:8px}
           </svg>
         </div>
         <div class="txt">
-          <h3>Probe 2: Counterfactual state-restore replays</h3>
-          <p>Branch multiple discrete candidate grasps, detour arcs, or multi-stage push strategies from the identical saved state—eliminating layout variance to verify structural strategy gains cleanly.</p>
+          <h3>Method 2: Same-state counterfactual replays</h3>
+          <p>Test multiple candidate grasps, detour arcs, or multi-stage push strategies from the identical saved state—eliminating layout variance to compare structural code changes directly.</p>
         </div>
       </article>
     </div>

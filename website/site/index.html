@@ -3,363 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Leap OS Preview — Compiling Robot-Use Agents into Generalizable Code Execution</title>
-<meta name="description" content="Leap OS Preview compiles Robot-Use Agent (RUA) reasoning and debugging into generalizable code execution with zero runtime LLM/VLM calls. Achieves #1 on RoboDojo-Sim (90.91 mean score, 86.6% full success across 34 tasks) and transfers without retraining to a physical UR12e workcell.">
-<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
-<link rel="stylesheet" href="./fonts.css">
-<style>
-:root{
-  --paper:#f5f4ef; --surface:#fbfaf7; --panel:#ecebe2; --ink:#172f29; --sub:#4a5d53; --muted:#66776d; --line:#d6dbd0;
-  --accent:#2b6550; --accent-soft:#e3ece1; --bar-ext:#98a59c; --down:#c2622d; --down-soft:#f6ebe3;
-  --s1:#2b6550; --s2:#c2622d;
-  --display:"Baskervville",Georgia,"Times New Roman",serif;
-  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#111a17; --surface:#16211d; --panel:#192621; --ink:#e2ebe3; --sub:#a9bab0; --muted:#879a8f; --line:#2c3d36;
-  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e; --down-soft:#2a1f18;
-  --s1:#43a878; --s2:#d9702e; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --paper:#111a17; --surface:#16211d; --panel:#192621; --ink:#e2ebe3; --sub:#a9bab0; --muted:#879a8f; --line:#2c3d36;
-  --accent:#7cc19e; --accent-soft:#1c2e27; --bar-ext:#56635c; --down:#d9702e; --down-soft:#2a1f18;
-  --s1:#43a878; --s2:#d9702e; color-scheme:dark}
-
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:76px}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.wrap{max-width:1000px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-a{color:inherit;text-underline-offset:4px}
-a:hover{color:var(--accent)}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-h1,h2,h3,h4{text-wrap:balance}
-p{margin:0}
-img,video,svg{max-width:100%}
-.num{font-variant-numeric:tabular-nums}
-.nw{white-space:nowrap}
-
-/* header */
-header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-block:13px}
-.brand{display:flex;align-items:center;gap:9px;font:500 15px var(--mono);letter-spacing:-.01em;text-decoration:none}
-.brand i{flex:none;width:16px;height:16px;border-radius:3px;background:conic-gradient(from 90deg,var(--accent) 25%,var(--bar-ext) 0 50%,var(--accent) 0 75%,var(--accent-soft) 0)}
-.secnav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
-.secnav a{font:400 12.5px var(--mono);color:var(--sub);text-decoration:none;padding-block:2px}
-.secnav a:hover{color:var(--accent)}
-.secnav a.langsw{font:500 12px var(--mono);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft);border-radius:999px;padding:3px 11px;margin-left:4px}
-.secnav a.langsw:hover{background:var(--accent);color:var(--paper);border-color:var(--accent)}
-
-/* hero + dual showcase */
-.hero{padding-block:44px 32px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font:500 11.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));border-radius:999px;padding:4px 13px;margin-bottom:16px}
-h1{font:400 clamp(34px,4.5vw,54px)/1.1 var(--display);letter-spacing:-.026em;margin:0 0 20px;text-wrap:pretty}
-h1 em{font-style:italic;color:var(--accent)}
-.lede-grid{display:grid;gap:14px;max-width:940px}
-.lede{font-size:17.5px;line-height:1.65;color:var(--sub)}
-.lede b{color:var(--ink);font-weight:600}
-
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);padding-block:22px;margin:0;list-style:none;padding-inline:0}
-.metrics li{padding-inline:20px;border-left:1px solid var(--line);min-width:0}
-.metrics li:first-child{border-left:0;padding-left:0}
-.metrics b{display:block;font:500 clamp(28px,3.4vw,36px)/1.12 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--ink)}
-.metrics b.acc-num{color:var(--accent)}
-.metrics span{display:block;font-size:13.5px;color:var(--sub);line-height:1.48;margin-top:6px}
-
-.showcase{display:grid;grid-template-columns:minmax(0,1.925fr) minmax(0,1fr);gap:18px;margin-top:26px;padding-bottom:8px;align-items:stretch}
-.hero-card{margin:0;background:var(--surface);border:1px solid var(--line);padding:12px 12px 14px;border-radius:12px;min-width:0;display:flex;flex-direction:column}
-.hero-card.featured{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));border-top:3px solid var(--accent);box-shadow:0 6px 24px -16px rgba(23,47,41,.22)}
-.hero-card .vhead{padding-bottom:9px;align-items:center;font-size:12px;white-space:nowrap}
-.vtag{display:inline-block;font:500 10.5px/1.4 var(--mono);letter-spacing:.03em;color:var(--paper);background:var(--accent);border-radius:999px;padding:1px 8px;margin-right:7px;vertical-align:1px}
-.vtag.sub{color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
-.hero-card.s2r-main video{display:block;width:100%;aspect-ratio:16/9;background:#0d1512;border-radius:8px;object-fit:contain}
-.hero-card.monitor video{display:block;width:100%;aspect-ratio:640/720;background:#0d1512;border-radius:8px;object-fit:contain}
-figcaption{font-size:13px;color:var(--muted);padding-top:10px;line-height:1.58}
-figcaption b{color:var(--ink);font-weight:600}
-figcaption a{color:var(--accent);font-weight:500;white-space:nowrap}
-
-/* sections */
-.sec{padding-block:74px 68px;border-bottom:1px solid var(--line)}
-.sec:last-of-type{border-bottom:0}
-.kicker{display:block;font:500 12.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.sec h2{font:400 clamp(30px,3.6vw,44px)/1.14 var(--display);letter-spacing:-.02em;margin:12px 0 0;max-width:none}
-.prose{width:100%;max-width:none;display:grid;gap:16px;margin-top:22px;font-size:17px;line-height:1.7;color:var(--sub)}
-.prose b{color:var(--ink);font-weight:600}
-.prose a{color:var(--accent);font-weight:500}
-h3{font:400 24px/1.25 var(--display);margin:0;letter-spacing:-.01em}
-figure{margin:0}
-.fig{margin-top:42px}
-.fig-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:16px}
-.fig-h small{font:12px var(--mono);letter-spacing:.04em;color:var(--muted);text-wrap:balance}
-.fig figcaption{width:100%;max-width:none}
-
-/* 3-paradigm comparison matrix */
-.paradigms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:34px}
-.pcol{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--down);border-radius:12px;padding:18px 18px 20px;display:grid;gap:14px;align-content:start;min-width:0}
-.pcol.ours{background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface));border-color:color-mix(in srgb,var(--accent) 55%,var(--line));border-top:3px solid var(--accent)}
-.pcol-head{display:grid;gap:4px}
-.pcol-k{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--down)}
-.pcol.ours .pcol-k{color:var(--accent)}
-.pcol h3{font:600 17.5px/1.3 var(--body);letter-spacing:-.01em;color:var(--ink)}
-.pcol-sub{font-size:12.5px;color:var(--muted);line-height:1.45}
-.pstage{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 13px;display:grid;gap:5px}
-.pcol.ours .pstage.off{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));border-style:dashed}
-.pcol.ours .pstage.run{background:var(--surface);border-color:var(--accent)}
-.pstage-l{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.pcol.ours .pstage-l{color:var(--accent)}
-.pstage-flow{font-size:13.5px;line-height:1.48;color:var(--ink);font-weight:600}
-.pstage-note{font-size:12.5px;line-height:1.48;color:var(--sub)}
-.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
-.plist li{display:grid;grid-template-columns:1.25em minmax(0,1fr);gap:6px;font-size:13.5px;line-height:1.5;color:var(--sub);align-items:baseline}
-.plist .ic-no{color:var(--down);font-weight:700;font-family:var(--mono)}
-.plist .ic-ok{color:var(--accent);font-weight:700;font-family:var(--mono)}
-.plist b{color:var(--ink);font-weight:600}
-
-/* diagrams */
-svg.dg{display:block;width:100%;height:auto;overflow:visible}
-.dg{font-family:var(--body)}
-.dg text{fill:var(--ink)}
-.dg .c{text-anchor:middle}
-.dg .e{text-anchor:end}
-.dg .k{font:500 11px var(--mono);letter-spacing:.09em;fill:var(--muted)}
-.dg .ka{fill:var(--accent)}
-.dg .h{font:400 23px var(--display)}
-.dg .t{font:600 15px var(--body)}
-.dg .t2{font:600 14px var(--body)}
-.dg .s{font:13px var(--body);fill:var(--sub)}
-.dg .s2{font:12px var(--body);fill:var(--sub)}
-.dg .n{font:500 12.5px var(--mono);fill:var(--paper)}
-.dg .box{fill:var(--paper);stroke:var(--line);stroke-width:1.25}
-.dg .box.acc{stroke:var(--accent);stroke-width:1.5}
-.dg .box.warn{stroke:var(--down);stroke-width:1.5}
-.dg .chip{fill:var(--panel);stroke:var(--line);stroke-width:1}
-.dg .chip.acc{fill:var(--accent-soft);stroke:var(--accent)}
-.dg .tag{fill:var(--paper);stroke:var(--line);stroke-width:1}
-.dg .tag.warn{stroke:var(--down)}
-.dg .zone{fill:var(--panel);stroke:var(--line);stroke-width:1.25}
-.dg .zone.off{fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:7 5}
-.dg .zone.run{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
-.dg .ln{stroke:var(--sub);stroke-width:1.5;fill:none}
-.dg .ln.acc{stroke:var(--accent);stroke-width:2}
-.dg .ln.warn{stroke:var(--down);stroke-width:3}
-.dg .ln.hair{stroke:var(--muted);stroke-width:1}
-.dg .ax{stroke:var(--line);stroke-width:1;fill:none}
-.dg .mk{fill:var(--sub)}
-.dg .mk.acc{fill:var(--accent)}
-.dg .dot{fill:var(--accent)}
-.dg .badge{fill:var(--accent)}
-.dg .ring{fill:none;stroke:var(--accent);stroke-width:2}
-.dg .hub{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
-.dg .hatch{stroke:var(--down);stroke-width:1.5;opacity:.7}
-.dg .lock{fill:none;stroke:var(--ink);stroke-width:1.4}
-.dg .layer-up{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
-.dg .layer-lo{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
-.dg .iface{fill:var(--ink)}
-.dg .iface-t{font:500 12px var(--mono);letter-spacing:.12em;fill:var(--paper)}
-.dg .wash{fill:var(--s1);opacity:.1}
-.dg .l1{stroke:var(--s1);stroke-width:2.5;fill:none;stroke-linecap:round}
-.dg .l2{stroke:var(--s2);stroke-width:2.5;fill:none;stroke-linecap:round}
-.dg .think{fill:var(--s2);fill-opacity:.16;stroke:var(--s2);stroke-width:1}
-.dg .act{fill:var(--s2)}
-.dg .key{fill:var(--paper);stroke:var(--s1);stroke-width:1.5}
-.dg .reach{fill:var(--accent-soft)}
-.dg .ok{fill:var(--s1)}
-.dg .ok-t{stroke:var(--paper);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.dg .no{stroke:var(--muted);stroke-width:2;stroke-linecap:round}
-.dg .ghost{stroke:var(--muted);stroke-width:1.5;fill:none;opacity:.55}
-.dg .barA{fill:var(--s1)}
-.dg .barB{fill:var(--bar-ext)}
-.dg .surf{fill:var(--paper)}
-.defs{position:absolute;width:0;height:0;overflow:hidden}
-svg.dg.narrow,svg.dg.narrow-l{display:none;max-width:480px;margin-inline:auto}
-@media (max-width:820px){svg.dg.wide{display:none}svg.dg.narrow{display:block}}
-@media (max-width:600px){svg.dg.wide-l{display:none}svg.dg.narrow-l{display:block}}
-
-.timing svg .k{font-size:12px}
-.timing svg .s2{font-size:13.5px}
-.timing svg .t2{font-size:15px}
-/* autonomous agent loop */
-.dg .zone.auto{fill:var(--accent-soft);fill-opacity:.45;stroke:var(--accent);stroke-width:1.75;stroke-dasharray:9 6}
-.dg .tag.acc{stroke:var(--accent);stroke-width:1.25}
-.dg .noh{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round}
-.dg .ln.bus{stroke:var(--accent);stroke-width:1.25;stroke-dasharray:3 4}
-.dg .ln.pass{stroke:var(--accent);stroke-width:2.5}
-.dg .ln.fail{stroke:var(--down);stroke-width:1.75;stroke-dasharray:6 5}
-.dg .mk.warn{fill:var(--down)}
-.dg .pill{fill:var(--paper);stroke-width:1.5}
-.dg .pill.pass{stroke:var(--accent)}
-.dg .pill.fail{stroke:var(--down)}
-.dg .ps{font:600 11px var(--mono);letter-spacing:.08em;fill:var(--accent)}
-.dg .fl{font:600 11px var(--mono);letter-spacing:.08em;fill:var(--down)}
-.dg .kw{fill:var(--down)}
-.dg .xw{stroke:var(--down);stroke-width:2;stroke-linecap:round}
-.dg .lib{fill:var(--accent)}
-.dg .lib-t{font:600 12.5px var(--body);fill:var(--paper)}
-
-/* contributions */
-.contrib-box{margin-top:42px;padding:26px 26px 28px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));border-left:4px solid var(--accent);background:var(--accent-soft)}
-.contrib-head{margin-bottom:18px}
-.contrib-head .kicker{margin-bottom:4px}
-.contrib-head h3{font:400 clamp(23px,2.4vw,28px)/1.2 var(--display);letter-spacing:-.015em;color:var(--ink)}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:0}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px 20px;display:grid;gap:8px;align-content:start;min-width:0}
-.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
-.card .ix{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:var(--accent);color:var(--paper);font:600 11.5px/1 var(--mono);font-variant-numeric:tabular-nums;flex:none}
-.card .cbadge{font:500 10.5px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.card h4{margin:0;font:600 16px/1.35 var(--body);color:var(--ink)}
-.card p{font-size:14.5px;line-height:1.58;color:var(--sub)}
-.card p b{color:var(--ink);font-weight:600}
-
-/* video pairs */
-.case{margin-top:48px;display:grid;gap:18px}
-.case .prose{margin-top:0}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.pair figure{min-width:0}
-.pair video{display:block;width:100%;aspect-ratio:4/3;background:#0d1512;border-radius:8px;object-fit:contain}
-.vhead{display:flex;justify-content:space-between;gap:8px;font:500 13px var(--mono);font-variant-numeric:tabular-nums;padding-bottom:8px}
-.vhead .sc{color:var(--muted);white-space:nowrap}
-.vhead .sc.win{color:var(--accent)}
-.pairbar{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
-.pairbar span{flex:1 1 360px;min-width:0}
-.vbtn,.ctl button{font:500 12.5px var(--mono);background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
-.vbtn:hover,.ctl button:hover{border-color:var(--accent);color:var(--accent)}
-
-/* lab probes */
-.probes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:36px}
-.probe{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-width:0}
-.probe .art{background:var(--panel);padding:18px 20px 12px;border-bottom:1px solid var(--line)}
-.probe .art svg{max-width:340px;margin-inline:auto}
-.probe .txt{padding:18px 20px 22px;display:grid;gap:8px;align-content:start}
-.probe h3{font:600 16px/1.35 var(--body)}
-.probe p{font-size:14.5px;line-height:1.6;color:var(--sub)}
-.probe p b{color:var(--ink);font-weight:600}
-
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:22px;margin:36px 0 0;list-style:none;padding-inline:0}
-.strip li{padding-inline:22px;border-left:1px solid var(--line);min-width:0}
-.strip li:first-child{border-left:0;padding-left:0}
-.strip b{display:block;font:500 clamp(28px,3.2vw,34px)/1.12 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.strip span{display:block;font-size:13.5px;color:var(--sub);line-height:1.48;margin-top:6px}
-
-.note{margin-top:36px;width:100%;max-width:none;border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--panel);border-radius:0 12px 12px 0;padding:26px 30px 28px;display:grid;gap:14px}
-.note h3{font:600 16px var(--body)}
-.note p{font-size:15.5px;line-height:1.7;color:var(--sub)}
-.note p b{color:var(--ink);font-weight:600}
-.note-k{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.insight h3{font:400 clamp(23px,2.5vw,29px)/1.22 var(--display);letter-spacing:-.01em}
-.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch;margin-block:4px 2px}
-.vs-c{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px 18px;display:grid;gap:6px;align-content:start;min-width:0}
-.vs-c.rl{border-top:3px solid var(--down)}
-.vs-c.code{border-top:3px solid var(--accent)}
-.vs-l{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.vs-c b{font:500 clamp(30px,3.5vw,38px)/1.1 var(--body);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.vs-c.rl b{color:var(--down)}
-.vs-c.code b{color:var(--accent)}
-.vs-c p{font-size:14.5px;line-height:1.55;color:var(--sub)}
-.vs-c strong{color:var(--ink);font-weight:600}
-.vs-x{align-self:center;font:italic 400 22px var(--display);color:var(--muted)}
-.skills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.skills li{font:500 12px/1.4 var(--mono);color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent);border-radius:999px;padding:4px 12px}
-.roadmap{border:1px solid var(--accent);border-left-width:4px;background:var(--accent-soft);display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
-.roadmap .badge-m{flex:none;font:500 12px var(--mono);letter-spacing:.1em;color:var(--paper);background:var(--accent);border-radius:999px;padding:5px 12px}
-.roadmap p{flex:1 1 420px;min-width:0;font-size:15.5px;line-height:1.65;color:var(--sub)}
-
-/* bar charts */
-.hb{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.hrow{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr) 6.6em;gap:18px;align-items:center}
-.hrow .lab{font-size:14.5px;line-height:1.3;min-width:0}
-.hrow .lab small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.track{position:relative;height:24px;border-left:1px solid var(--line)}
-.fill{position:absolute;left:0;top:3px;bottom:3px;background:var(--s1);border-radius:0 4px 4px 0;cursor:default}
-.fill.ext{background:var(--bar-ext)}
-.ref{position:absolute;top:-7px;bottom:-7px;width:0;border-left:2px solid var(--down);pointer-events:none;z-index:1}
-.hrow .val{font:500 14.5px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
-.hrow .val small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
-.refrow .track{border:0;height:18px}
-.refrow .reflab{position:absolute;right:calc(100% - 89.80%);bottom:2px;font:11.5px var(--mono);color:var(--muted);white-space:nowrap;padding-right:8px}
-.axisrow .track{border:0;height:16px}
-.axisrow .ticks{position:absolute;inset:0;font:11px var(--mono);color:var(--muted)}
-.axisrow .ticks span{position:absolute;top:0;transform:translateX(-50%)}
-.axisrow .ticks span:first-child{transform:none}
-.axisrow .ticks span:last-child{transform:translateX(-100%)}
-.charts{display:grid;gap:52px;margin-top:38px}
-.hb.cat .hrow{grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 5em}
-.belief{display:grid;gap:0;margin-top:-12px}
-.belief .prose{margin-top:0}
-
-/* explorer */
-.ctl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:center;margin-top:18px}
-.ctl [role=group]{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ctl .lbl{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
-.ctl button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.board{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;border-top:1px solid var(--ink)}
-.board li{display:grid;grid-template-columns:2em minmax(0,1fr) minmax(48px,82px) 4.5em;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
-.board .rk{font:12px var(--mono);color:var(--muted)}
-.board .nm{font-size:15px;font-weight:500;line-height:1.3;min-width:0}
-.board .nm small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
-.rpill{display:inline-block;font:500 10.5px/1.5 var(--mono);letter-spacing:.04em;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px;white-space:nowrap}
-.mini{position:relative;height:8px;background:var(--panel);border-radius:4px}
-.mini i{position:absolute;left:0;top:0;bottom:0;background:var(--s1);border-radius:0 4px 4px 0}
-.board .sc{text-align:right;font:500 14px var(--mono);font-variant-numeric:tabular-nums}
-.board .sc small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
-.boardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;font-size:13.5px;color:var(--muted)}
-
-/* panels & limits */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px 20px;min-width:0;display:grid;gap:12px;align-content:start}
-.panel h3{font:600 15px var(--body)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--sub)}
-.legend span{display:inline-flex;align-items:center;gap:7px}
-.legend i{display:inline-block;width:14px;height:10px;border-radius:2px}
-.limits{margin-top:36px;display:grid;gap:16px}
-.limits ol{width:100%;margin:0;padding:0;list-style:none;display:grid;gap:0;max-width:none;counter-reset:lim}
-.limits li{display:grid;grid-template-columns:2.2em minmax(0,1fr);padding-block:15px;border-top:1px solid var(--line);color:var(--sub);font-size:15.5px;line-height:1.68;counter-increment:lim}
-.limits li::before{content:counter(lim);font:400 22px/1.2 var(--display);font-variant-numeric:lining-nums;color:var(--accent)}
-.limits li b{color:var(--ink);font-weight:600}
-
-footer{padding-block:40px 64px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line)}
-footer p + p{margin-top:8px}
-
-#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);font:12.5px/1.4 var(--mono);padding:6px 9px;border-radius:4px;max-width:280px}
-
-@media (max-width:960px){
-  .paradigms{grid-template-columns:1fr}
-  .probes{grid-template-columns:1fr}
-  .probe{grid-template-columns:minmax(0,300px) minmax(0,1fr);grid-template-rows:none}
-  .probe .art{border-bottom:0;border-right:1px solid var(--line);display:flex;align-items:center}
-}
-@media (max-width:820px){
-  .board{grid-template-columns:1fr}
-  .showcase{grid-template-columns:1fr;gap:20px}
-  .hero-card .vhead{white-space:normal}
-  .hero-card.monitor{max-width:480px}
-  .hero{padding-block:36px 28px}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}
-  .metrics li:nth-child(3){border-left:0;padding-left:0}
-}
-@media (max-width:640px){
-  header{position:static}
-  html{scroll-padding-top:12px}
-  .sec{padding-block:54px 50px}
-  .cards,.pair{grid-template-columns:1fr}
-  .strip{grid-template-columns:1fr;row-gap:18px}
-  .strip li{border-left:0;padding-left:0}
-  .probe{grid-template-columns:1fr}
-  .probe .art{border-right:0;border-bottom:1px solid var(--line)}
-  .hrow{grid-template-columns:minmax(0,1fr) 6em;gap:6px 12px}
-  .hb.cat .hrow{grid-template-columns:minmax(0,1fr) 6em}
-  .hrow .track{grid-column:1 / -1;grid-row:2}
-  .refrow .lab,.axisrow .lab,.refrow .val,.axisrow .val{display:none}
-  .refrow .track,.axisrow .track{grid-row:auto}
-  .metrics b{font-size:30px}
-  .lede{font-size:16.5px}
-  .prose{font-size:16px}
-  .board li{grid-template-columns:1.8em minmax(0,1fr) 4.4em}
-  .board .mini{grid-column:2 / 3;grid-row:2}
-  .vs{grid-template-columns:minmax(0,1fr)}
-  .vs-x{justify-self:center}
-  .note{padding:22px 20px 24px}
-  .contrib-box{padding:22px 18px 24px}
-}
-</style>
+<title>Leap OS Preview · Compiling agent reasoning into robot control programs | WorldLeap</title>
+<meta name="description" content="Leap OS Preview compiles agent reasoning into reusable robot control programs. Explore 34 bimanual tasks, UR12e hardware transfer and experiments with simulation replays.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="report.css">
+<script src="report.js" defer></script>
 </head>
 <body>
 
@@ -373,139 +22,78 @@ footer p + p{margin-top:8px}
 </svg>
 
 <header>
-  <div class="wrap bar">
-    <a class="brand" href="#introduction"><i aria-hidden="true"></i>Leap OS Preview</a>
-    <nav class="secnav" aria-label="Sections">
-      <a href="#introduction">Overview &amp; Hardware</a>
-      <a href="#intro">Paradigm</a>
-      <a href="#results">Benchmark</a>
-      <a href="#sim2real">Sim-to-Real</a>
-      <a href="#workflow">Method &amp; RL Study</a>
-      <a href="#limits">Frontiers</a>
-      <a class="langsw" href="zh.html" lang="zh-CN" title="切换到中文版">中文</a>
+  <div class="bar page">
+    <a class="brand" href="../?lang=en#home" id="wl-home" data-worldleap><img src="assets/WorldLeap.svg" width="135" height="45" alt="WorldLeap"></a>
+    <div class="nav">
+      <a id="wl-back" href="../?lang=en#technology" data-worldleap><span aria-hidden="true">←</span><span><span class="wl-wide">Back to </span>Research</span></a>
+      <button type="button" id="menu" aria-expanded="false" aria-controls="fly">Contents<span class="pm" aria-hidden="true">+</span></button>
+      <span class="slash" aria-hidden="true"></span>
+      <a id="lang" href="zh.html" lang="zh" hreflang="zh" aria-label="切换为中文">中文</a>
+    </div>
+    <nav id="fly" aria-label="Contents" hidden>
+        <a href="#introduction"><span class="mono">00</span>Overview and demos</a>
+        <a href="#intro"><span class="mono">01</span>Skill compilation</a>
+        <a href="#results"><span class="mono">02</span>Simulation results</a>
+        <a href="#sim2real"><span class="mono">03</span>Hardware transfer</a>
+        <a href="#workflow"><span class="mono">04</span>Control and debugging</a>
+        <a href="#limits"><span class="mono">05</span>Limitations</a>
     </nav>
   </div>
+  <i id="progress" aria-hidden="true"></i>
 </header>
-
-<main class="wrap">
-
-<!-- HERO + DUAL SHOWCASE -->
-<section class="hero" id="introduction" aria-labelledby="title">
-  <span class="eyebrow">Compiled Robot-Use Agent · Zero-LLM Runtime</span>
-  <h1 id="title"><em>Leap OS Preview</em>: compiling <span class="nw">Robot-Use Agents</span> into generalizable code execution.</h1>
-  <div class="lede-grid">
-    <p class="lede">Leap OS Preview <b>compiles Robot-Use Agent (RUA) reasoning and debugging into generalizable code execution</b>. Even when existing embodied agents summarize reusable skill libraries, most still query a VLM or LLM online during execution to plan or invoke skills—incurring <b>stop-and-wait</b> latency and ongoing API cost—while Reinforcement Learning (RL) burns millions of noisy steps updating opaque neural weights. We move the coding agent completely out of the runtime loop: offline in simulation, it inspects failure traces, restores saved states to compare candidate fixes, and compiles open-world vision (SAM 3), active 3D geometry, and closed-loop recovery into <b>LLM-free Python programs</b> that generalize across randomized layouts at millisecond rates and transfer directly to real hardware.</p>
-    <p class="lede">Evaluated across all 34 dual-arm tasks (46 configurations) of the four RoboDojo-Sim suites using pure RGB cameras, joint states, and calibrated kinematics, Leap OS Preview achieves a <b>90.91</b> mean score and <b>86.6%</b> suite-averaged full success—<b>ranking #1 above every published entry on the public leaderboard</b> (<b>94.0</b> mean on the 8 fine-tolerance Precision tasks)—while the exact same upper-layer program transfers without neural retraining to a <b>physical UR12e assembly cell</b>.</p>
-  </div>
-</section>
-
-<ul class="metrics" aria-label="Headline numbers">
-  <li><b class="num acc-num">90.91</b><span>RoboDojo-Sim 34-task mean (#1 on public leaderboard · 86.6% full success)</span></li>
-  <li><b class="num">94.0</b><span>Precision suite mean across 8 fine-tolerance tasks (RGB-only · vs. 43.26 Era0)</span></li>
-  <li><b class="num">2.05–3.43 h</b><span>Wall-clock time to compile &amp; validate first version (sim + coding; vs. <span class="nw">5.0–7.5 h</span> for 2M-step RL)</span></li>
-  <li><b class="num">0 Edits</b><span>Automated offline compilation; zero-retrain transfer to physical UR12e</span></li>
-</ul>
-
+<main>
+  <section class="lead page" id="introduction" aria-labelledby="title">
+    <div class="lead-summary">
+      <h1 id="title">Leap OS <span>Preview</span></h1>
+      <p>Leap OS Preview compiles agent reasoning into reusable robot control programs. During a task, the robot uses camera images and joint feedback to adjust its motion, check each grasp and retry a missed alignment.</p>
+    </div>
+    <nav class="feature-index" aria-label="Research topics">
+      <a href="#intro"><strong>Skill compilation</strong><span>An agent writes and tests robot skills in simulation. The robot runs the code without calling a language model.</span></a>
+      <a href="#results"><strong>Simulation results</strong><span>Across 34 bimanual tasks in RoboDojo-Sim, the program scored 90.91 with an 86.6% full success rate.</span></a>
+      <a href="#sim2real"><strong>Hardware transfer</strong><span>After camera and contact calibration, the same high-level program assembled a fastener on a physical UR12e.</span></a>
+      <a href="#workflow"><strong>Control and debugging</strong><span>Replay a saved state to compare grasp points, paths around obstacles and contact strategies.</span></a>
+      <a href="#limits"><strong>Limitations</strong><span>Cluttered scenes, long sequences and coordination across robots remain open challenges.</span></a>
+    </nav>
+  </section>
+  <div class="wrap">
 <div class="showcase" aria-label="Physical hardware and bimanual simulation flagship demos">
-  <figure class="hero-card featured s2r-main" id="ur12e-demo">
-    <div class="vhead"><span><b class="vtag">★ Real Hardware</b>Physical UR12e · Precision Fastener Assembly</span><span class="sc win">1× · hover to play</span></div>
-    <video src="assets/sim2real/fastener_real.mp4" poster="assets/sim2real/fastener_real.jpg" muted loop playsinline controls preload="metadata" aria-label="Precision fastener assembly on the physical UR12e workcell in 1x real time, with left, right, wrist, and matching simulation insets"></video>
-    <figcaption><b>Zero-retrain transfer to physical UR12e (1× real-time).</b> The lower-right inset runs the <b>exact same upper-layer program</b> in simulation; on hardware, brief multi-view PnP and threshold sweeps localize the fixture and seat each fastener cleanly. <a href="#sim2real">Sim-to-Real architecture ↓</a></figcaption>
+  <figure class="hero-card s2r-main" id="ur12e-demo">
+    <div class="vhead"><span>UR12e · Fastener assembly</span><span class="sc">1× speed</span></div>
+    <video src="assets/sim2real/fastener_real.mp4" poster="assets/sim2real/fastener_real.jpg" muted loop playsinline controls preload="none" aria-label="Precision fastener assembly on the physical UR12e workcell in 1x real time, with left, right, wrist, and matching simulation insets"></video>
+    <figcaption>The lower-right inset shows the same program in simulation. After calibration, the UR12e picks up the fastener, aligns it with the hole and presses it into place. <a href="#sim2real">Hardware transfer</a></figcaption>
   </figure>
 
   <figure class="hero-card monitor">
-    <div class="vhead"><span><b class="vtag sub">Bimanual Sim</b>Put Bottles</span><span class="sc">RGB-only</span></div>
-    <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" poster="assets/put_bottles_v5r_ep26.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin: overhead camera on top, left and right wrist cameras below"></video>
-    <figcaption><b>Put Bottles into Dustbin (overhead + dual wrist RGB).</b> Because only the left arm can reach the bin, the agent evolves a right-arm righting, mid-air handover, and safe exterior arc strategy. <a href="#results">34-task leaderboard ↓</a></figcaption>
+    <div class="vhead"><span>Simulation · Bottle collection</span><span class="sc">1×</span></div>
+    <video id="herovid" src="assets/put_bottles_v5r_ep26.mp4" poster="assets/put_bottles_v5r_ep26.jpg" autoplay muted loop playsinline controls preload="none" aria-label="Put Bottles into Dustbin: overhead camera on top, left and right wrist cameras below"></video>
+    <figcaption>Only the left arm can reach the bin. The right arm lifts and passes the bottle to the left. <a href="#results">Results</a></figcaption>
   </figure>
 </div>
 
-<!-- 01 PARADIGM SHIFT (MERGED WITH CONVEYOR TIMING) -->
+<ul class="metrics" aria-label="Study metrics">
+  <li><b class="num">90.91</b><span>Mean score across four RoboDojo-Sim suites</span></li>
+  <li><b class="num">94.0</b><span>Mean score on eight precision tasks</span></li>
+  <li><b class="num">2.05–3.43 <small>h</small></b><span>Time to compile and validate the first program</span></li>
+  <li><b class="num">0</b><span>Language model calls at runtime</span></li>
+</ul>
 <section class="sec" id="intro" aria-labelledby="intro-h">
-  <span class="kicker">01 · Paradigm Shift</span>
-  <h2 id="intro-h">Compiling agent reasoning into generalizable code execution: comparison with online agents and RL</h2>
+
+  <h2 id="intro-h">Skill compilation</h2>
   <div class="prose">
-    <p>Building generalist robot policies around foundation models currently faces two structural bottlenecks. First, <b>Online Agents and Direct Control</b>—even online RUAs that maintain summarized skill libraries—still keep a VLM or LLM inside the runtime loop to read camera frames or sequence skills, pausing the robot on multi-second cloud turns in a <b>stop-and-wait</b> cycle. Second, <b>black-box Reinforcement Learning (RL) and end-to-end VLA fine-tuning</b> run fast at deployment, but rely on noisy parameter-space exploration across millions of steps that struggles to discover structural changes and overfits simulator physics.</p>
-    <p><b>Against Online Agents / Direct Control: zero runtime LLM calls, zero stop-and-wait.</b> Leap OS Preview invokes the coding agent strictly during offline development. At runtime, the robot executes a compiled Python closed-loop program—pairing local frozen vision segmentation (SAM 3) with millisecond-rate continuous joint tracking, contact checks, and retry logic—delivering smooth motion on dynamic conveyors and zero cloud API cost per episode.</p>
-    <p><b>Why compiled code generalizes—unlike rigid industrial scripts.</b> Traditional robot programs fail in open scenes because they hard-code fixed coordinates and open-loop trajectories. Leap OS Preview compiles <b>perception-coupled, parameterized closed-loop programs</b>: at runtime, frozen open-vocabulary vision (SAM 3) segments targets at arbitrary poses, active multi-view wrist geometry reconstructs 3D grasp and placement frames on the fly, and contact plus visual guards trigger immediate re-observation and retry when deviations occur—enabling a single compiled bundle to generalize across randomized object poses and distractors (averaging <b>84.5</b> across the 12 Generalization tasks in Standard + Random modes, e.g., randomized <i>Pour Liquid</i> 97.3, <i>Stack Blocks</i> 95.5, <i>Push T</i> 93.3).</p>
-    <p><b>Against Black-Box RL: lower wall-clock development cost and inspectable Sim-to-Real transfer.</b> While RL also uses simulation rollouts, random action noise over millions of steps requires <b>5.0–7.5 hours</b> of sustained training compute for 2M steps, dislodges objects from parallel-jaw grasps, and implicitly overfits simulator contact dynamics, friction parameters, actuator lag, and rendering details—making physical transfer brittle and hard to debug. Using simulator <b>state save-and-restore</b> to rewind to failure points, compare candidate edits from identical states, and sweep stable parameter ranges, Leap OS Preview compiles a working first program in <b>2.05–3.43 hours</b> wall-clock time and extracts <b>readable, cross-task Python routines that calibrate directly onto real hardware</b>.</p>
+    <p>On a conveyor, the object keeps moving between the camera exposure and the moment the gripper closes. The robot has to choose a target and keep adjusting its grasp point as the scene changes.</p>
+    <p>Before deployment, a coding agent (Robot-Use Agent, or RUA) inspects failed trajectories, restores the simulation to the moment before an error and tries different fixes. It compiles the verified skills and checks into a reusable <b>Python control program</b> without human code edits.</p>
+    <p>At runtime, frozen SAM 3 segments the target. The program combines multiple wrist-camera views with calibrated kinematics to estimate its pose. Joint control runs on a millisecond timescale. If contact or visual checks fail, the program observes the object again and retries.</p>
   </div>
-
-  <div class="paradigms" role="region" aria-label="Comparison of three embodied policy approaches">
-    <article class="pcol">
-      <div class="pcol-head">
-        <span class="pcol-k">Path A · Runtime Model Calls</span>
-        <h3>Online Agent / Direct Control</h3>
-        <span class="pcol-sub">LLM/VLM stays inside the runtime loop to act or chain skills</span>
-      </div>
-      <div class="pstage">
-        <span class="pstage-l">Development Phase</span>
-        <div class="pstage-flow">Frozen low-level control (or high-level skill wrappers)</div>
-        <div class="pstage-note">Low-level visuomotor precision (VLA / WAM / IK) is fixed before deployment</div>
-      </div>
-      <div class="pstage">
-        <span class="pstage-l">Runtime Control Loop</span>
-        <div class="pstage-flow">Camera frame → cloud VLM/LLM turn → action or skill call</div>
-        <div class="pstage-note">Multi-second wait on every decision or skill switch; stop-and-wait motion</div>
-      </div>
-      <ul class="plist">
-        <li><span class="ic-no">✕</span><span><b>Stop-and-wait latency:</b> waiting on model turns misses moving conveyor targets</span></li>
-        <li><span class="ic-no">✕</span><span><b>Ongoing API cost:</b> inference cost scales linearly with every episode</span></li>
-        <li><span class="ic-no">✕</span><span><b>Fixed low-level precision:</b> online prompting cannot rewrite low-level control</span></li>
-      </ul>
-    </article>
-
-    <article class="pcol">
-      <div class="pcol-head">
-        <span class="pcol-k">Path B · Weight-Space Search</span>
-        <h3>Black-Box RL / End-to-End VLA</h3>
-        <span class="pcol-sub">Noisy trial-and-error locked inside opaque neural weights</span>
-      </div>
-      <div class="pstage">
-        <span class="pstage-l">Development Phase</span>
-        <div class="pstage-flow">Millions of noisy steps → black-box gradient updates</div>
-        <div class="pstage-note">Heavy training compute, sensitive reward shaping, single-task checkpoints</div>
-      </div>
-      <div class="pstage">
-        <span class="pstage-l">Runtime Control Loop</span>
-        <div class="pstage-flow">Camera frame → black-box forward pass → joint action</div>
-        <div class="pstage-note">Fast forward pass, but uninspectable logic with no explicit recovery checks</div>
-      </div>
-      <ul class="plist">
-        <li><span class="ic-no">✕</span><span><b>Long training &amp; structural blind spots:</b> <span class="nw">5.0–7.5 h</span> for 2M steps; noise drops grasped parts and misses detours/handovers</span></li>
-        <li><span class="ic-no">✕</span><span><b>Fragile Sim-to-Real transfer:</b> overfits simulator contact, friction, actuator lag &amp; rendering</span></li>
-        <li><span class="ic-no">✕</span><span><b>Hard to decompose or reuse:</b> capabilities stay locked in task-specific neural weights</span></li>
-      </ul>
-    </article>
-
-    <article class="pcol ours">
-      <div class="pcol-head">
-        <span class="pcol-k">Path C · Ours (Zero-LLM Runtime)</span>
-        <h3>Leap OS · Compiled Generalizable Code</h3>
-        <span class="pcol-sub">Offline agent compilation; parameterized Python closed-loop runtime</span>
-      </div>
-      <div class="pstage off">
-        <span class="pstage-l">Development · Offline Compilation &amp; Iteration (v1 → vN)</span>
-        <div class="pstage-flow">Trace diagnosis → state-restore comparisons → shared library</div>
-        <div class="pstage-note"><b>First version in <span class="nw">2.05–3.43 h</span></b> · 0 human edits · reuses directly across tasks</div>
-      </div>
-      <div class="pstage run">
-        <span class="pstage-l">Runtime Control Loop · Generalizable Code</span>
-        <div class="pstage-flow">RGB + joints → compiled Python (SAM 3 + active 3D + guards)</div>
-        <div class="pstage-note"><b>0 LLM calls</b> · generalizes across randomized poses at millisecond rates</div>
-      </div>
-      <ul class="plist">
-        <li><span class="ic-ok">✓</span><span><b>Zero runtime LLM calls:</b> no stop-and-wait, continuous tracking, zero API cost</span></li>
-        <li><span class="ic-ok">✓</span><span><b>Faster dev &amp; structural edits:</b> writes detours &amp; bimanual handovers without heavy training</span></li>
-        <li><span class="ic-ok">✓</span><span><b>Generalizes across layouts &amp; hardware:</b> parameterized 3D geometry &amp; guards calibrate cleanly</span></li>
-      </ul>
-    </article>
+  <div class="paradigms" role="region" aria-label="Control approaches">
+    <article class="pcol"><h3>Online agents</h3><p>A model reads the camera view and chooses a motion or skill. Each cloud call adds latency and cost. A moving object can pass out of reach during that delay.</p></article>
+    <article class="pcol"><h3>Reinforcement learning</h3><p>Simulation rollouts update policy weights for fast inference. In our Push T comparison, training the RL baseline for two million steps took 5.0–7.5 hours.</p></article>
+    <article class="pcol ours"><h3>Leap OS Preview</h3><p>The agent tests code offline and the robot runs it locally. Compiling and validating the first program took 2.05–3.43 hours. No cloud model calls are needed during execution.</p></article>
   </div>
 
   <figure class="fig" id="offline">
     <div class="panel timing">
-      <h3>Why stop-and-wait fails on dynamic tasks: control-loop timing on a moving conveyor</h3>
-      <svg class="dg" style="max-width:760px;margin-inline:auto" viewBox="0 0 520 250" role="img" aria-labelledby="d3b-t d3b-d">
+      <h3>Control timing on a moving conveyor</h3>
+      <svg class="dg wide" style="max-width:760px;margin-inline:auto" viewBox="0 0 520 250" role="img" aria-labelledby="d3b-t d3b-d">
         <title id="d3b-t">Timeline on a dynamic conveyor task</title>
         <desc id="d3b-d">Six-second timeline on a moving conveyor. The target is within reach from 1 to 2.5 seconds. Online Direct Control spends almost three seconds in cloud model thinking, acts after the target has passed, and misses. Leap OS Preview takes a short local vision keyframe, controls the joints continuously at every step, and intercepts the target cleanly inside the reach window.</desc>
         <rect class="reach" x="188" y="40" width="96" height="164"/>
@@ -539,6 +127,31 @@ footer p + p{margin-top:8px}
           <pattern id="steps" width="6" height="18" patternUnits="userSpaceOnUse" x="128"><rect width="4.5" height="18" style="fill:var(--s1)"/></pattern>
         </defs>
       </svg>
+      <svg class="dg narrow" viewBox="0 0 360 290" role="img" aria-labelledby="d3b-mobile">
+        <title id="d3b-mobile">Conveyor timing, target in reach from 1 to 2.5 seconds</title>
+        <rect x="70" y="28" width="81" height="223" class="reach" rx="2"/>
+        <text class="s c" x="110" y="15">Target in reach · 1–2.5 s</text>
+        <path d="M70 27v-5h81v5" class="ln acc"/>
+        <text class="t" x="16" y="54">Direct control</text>
+        <rect class="think" x="16" y="68" width="150" height="36" rx="3"/>
+        <rect class="act" x="168" y="68" width="20" height="36" rx="3"/>
+        <rect class="think" x="190" y="68" width="139" height="36" rx="3"/>
+        <rect class="act" x="331" y="68" width="9" height="36" rx="2"/>
+        <text class="s c" x="91" y="91">Waiting for VLM</text>
+        <text class="s c" x="259" y="91">Waiting for VLM</text>
+        <path class="no" d="M173 115l10 10m0-10l-10 10"/>
+        <text class="s" x="191" y="124">Target out of reach</text>
+        <text class="t" x="16" y="165">Leap OS Preview</text>
+        <rect class="key" x="17" y="190" width="21" height="13" rx="2"/>
+        <rect class="key" x="178" y="190" width="21" height="13" rx="2"/>
+        <rect x="16" y="210" width="324" height="19" fill="url(#mobileSteps)" rx="2"/>
+        <path class="ln hair" d="M110 195v40"/>
+        <circle class="ok" cx="110" cy="192" r="9"/><path class="ok-t" d="M106 192l2.5 3 5-6"/>
+        <text class="s" x="128" y="183">Grasp within reach</text>
+        <path class="ax" d="M16 251h324"/>
+        <text class="s c" x="16" y="271">0 s</text><text class="s c" x="70" y="271">1</text><text class="s c" x="124" y="271">2</text><text class="s c" x="178" y="271">3</text><text class="s c" x="232" y="271">4</text><text class="s c" x="286" y="271">5</text><text class="s c" x="340" y="271">6 s</text>
+        <defs><pattern id="mobileSteps" width="6" height="19" patternUnits="userSpaceOnUse"><rect width="4.5" height="19" class="ok"/></pattern></defs>
+      </svg>
       <div class="legend" aria-hidden="true">
         <span><i style="background:color-mix(in srgb,var(--s2) 18%,transparent);border:1px solid var(--s2)"></i>Cloud VLM thinking wait</span>
         <span><i style="background:var(--s2)"></i>Delayed action burst</span>
@@ -551,59 +164,43 @@ footer p + p{margin-top:8px}
 
   <div class="contrib-box" aria-labelledby="contrib-h">
     <div class="contrib-head">
-      <span class="kicker">Key Contributions</span>
-      <h3 id="contrib-h">Core results and system design</h3>
+
+      <h3 id="contrib-h">System design and results</h3>
     </div>
     <div class="cards">
-      <div class="card">
-        <div class="card-top"><span class="ix">01</span><span class="cbadge">90.91 · #1 Public</span></div>
-        <h4>34-task generalizable compiled code execution</h4>
-        <p>Reaches a <b>90.91</b> mean score (<b>86.6%</b> full success) across all 34 tasks and 46 standard + randomized configurations of the four RoboDojo-Sim suites—surpassing every published VLA and Agent entry with <b>zero human code edits</b> and <b>zero runtime LLM calls</b>.</p>
-      </div>
-      <div class="card">
-        <div class="card-top"><span class="ix">02</span><span class="cbadge">2.05–3.43 h · vs. RL</span></div>
-        <h4>Lower wall-clock cost &amp; inspectable code modules</h4>
-        <p>Reaches a first working version in <b><span class="nw">2.05–3.43 h</span></b> end-to-end (vs. <span class="nw">5.0–7.5 h</span> for 2M-step RL), adds <b>+5.02 points</b> across 15 state-restore test rounds, and avoids black-box RL overfitting to simulator contact physics.</p>
-      </div>
-      <div class="card">
-        <div class="card-top"><span class="ix">03</span><span class="cbadge">94.0 Mean · Active RGB</span></div>
-        <h4>Millimeter-grade RGB precision without depth or meshes</h4>
-        <p>Using only three RGB cameras with frozen SAM 3, active wrist close-ups, and compliant closed-loop guards, tightens alignment error to <span class="nw">0.2–1.2&nbsp;mm</span> on demand and averages <b>94.0</b> across 8 Precision tasks (vs. 43.26 Era0).</p>
-      </div>
-      <div class="card">
-        <div class="card-top"><span class="ix">04</span><span class="cbadge">Zero-Retrain Sim2Real</span></div>
-        <h4>Task logic decoupled from local hardware calibration</h4>
-        <p>Free of simulator-bound neural weights, the exact same upper-layer program transfers via brief local extrinsics and contact calibration onto a <b>physical UR12e fastener assembly cell</b> and extends to bimanual carton packing.</p>
-      </div>
+      <div class="card"><h4>Randomized layouts</h4><p>The 12 generalization tasks averaged <b>84.5</b> across standard and randomized layouts. Randomized Pour Liquid, Stack Blocks and Push T scored 97.3, 95.5 and 93.3.</p></div>
+      <div class="card"><h4>Skill reuse</h4><p>Grasps, obstacle avoidance and handovers become shared functions. In a separate controlled study, 15 rounds of replay and debugging raised the score from 81.01 to 86.03.</p></div>
+      <div class="card"><h4>Active vision</h4><p>The program reconstructs geometry from RGB views, joint states and calibrated kinematics. In simulation, close-up views reduced alignment error to <span class="nw">0.2–1.2 mm</span> on selected targets.</p></div>
+      <div class="card"><h4>Local calibration</h4><p>Task logic is separate from workcell parameters. On the UR12e we calibrated camera extrinsics and contact thresholds without retraining the neural networks.</p></div>
     </div>
   </div>
 </section>
 
-<!-- 02 BENCHMARK SOTA & RGB PRECISION -->
 <section class="sec" id="results" aria-labelledby="res-h">
-  <span class="kicker">02 · Benchmark #1 &amp; Precision</span>
-  <h2 id="res-h">RoboDojo-Sim #1 overall and pure-RGB millimeter precision</h2>
+
+  <h2 id="res-h">Simulation results</h2>
+  <div class="prose"><p>We evaluated 34 bimanual tasks in 46 configurations with RoboDojo-Sim Verified v1.1. Twelve generalization tasks used both standard and randomized layouts. The four suites averaged <b>90.91</b> with an <b>86.6%</b> full success rate.</p></div>
 
   <div class="charts">
     <figure>
-      <div class="fig-h"><h3>RoboDojo-Sim benchmark leaderboard comparison</h3><small>FOUR-SUITE MEAN · 34 TASKS / 46 CONFIGS · SORTED HIGH TO LOW</small></div>
+      <div class="fig-h"><h3>RoboDojo-Sim comparison</h3><small>Four suites · 34 tasks · 46 configurations</small></div>
       <ol class="hb" id="prog" aria-label="Benchmark score comparison across systems, sorted descending"></ol>
-      <figcaption>All bars compare on the identical 4-suite RoboDojo-Sim Agent Track metric (Generalization, Precision, Long-Horizon, Memory; 34 tasks / 46 configurations). Leap OS Preview records <b>90.91</b> (<b>86.6%</b> full success), ranking first above every published entry on the <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim leaderboard</a> (highest published Agent*: HexaShell* at 89.80; top public end-to-end VLA: Era0 at 49.75). Evaluated with the official RoboDojo-Sim Verified (v1.1) evaluator; like published <code>* Rules differ</code> Agent* entries, our offline skill-evolution procedure differs from the online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</figcaption>
+      <figcaption>Reference scores come from the December 2026 <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">RoboDojo-Sim leaderboard</a>. The four-suite means were 90.91 for Leap OS Preview, 89.80 for HexaShell* and 49.75 for Era0. Starred entries use different rules. Our offline compilation procedure also differs from the online <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</figcaption>
     </figure>
 
     <figure>
-      <div class="fig-h"><h3>Score by suite across all 34 tasks</h3><small>LEAP OS PREVIEW · FOUR-SUITE MEAN 90.91 (86.6% FULL SUCCESS)</small></div>
+      <div class="fig-h"><h3>Scores by suite</h3><small>Four-suite mean 90.91 · Full success 86.6%</small></div>
       <ol class="hb cat" id="cats" aria-label="Mean score by task suite"></ol>
     </figure>
 
     <div class="belief">
-      <div class="fig-h"><h3>RGB-based precision: frozen SAM 3, active vision, and calibrated 3D geometry</h3><small>8 FINE-TOLERANCE TASKS · RGB VISION + PROPRIOCEPTION &amp; CALIBRATION · NO DEPTH OR MESHES</small></div>
+      <div class="fig-h"><h3>Precision assembly with RGB vision</h3><small>8 tasks · RGB cameras, joint state and calibration</small></div>
       <div class="prose">
         <p><b>System-level precision without depth sensors or object meshes.</b> A widespread assumption in robot learning is that explicit, agent-written code cannot solve fine-tolerance manipulation from RGB vision alone, and that precision insertion requires end-to-end visuomotor networks. Visual input in Leap OS Preview is RGB-only—three cameras (overhead plus two wrists) with no depth sensors and no object meshes—paired with robot proprioception, camera calibration, and kinematics. Across the 34 benchmark tasks, evolved skills reach <b>90.91</b> overall and <b>94.0</b> on the eight Precision tasks (93.1% full success), compared with Era0’s published 43.26 (36.1% full success) and π0.5’s 12.40. Keeping SAM 3 frozen preserves rich pretrained open-world segmentation features rather than overwriting them with narrow low-dimensional action gradients.</p>
         <p><b>Audited <span class="nw">9–47&nbsp;mm</span> RGB errors and on-demand active vision.</b> Even in simulation with clean calibration, pure RGB silhouettes without depth maps or meshes carry centimeter-scale errors. Audited offline against simulator ground truth, a single overhead view exhibits <span class="nw">9–20&nbsp;mm</span> median center error (<span class="nw">20.0&nbsp;mm</span> on concave bowls) and <span class="nw">11–25&nbsp;mm</span> on cluttered figurines, while a single frontal wrist view stretches upright bottles by <span class="nw">30–47&nbsp;mm</span> along the viewing ray. Transparent glass tubes retain <span class="nw">7.6–11&nbsp;mm</span> mask-boundary drift across three views, and visual centroids of hammers and wrenches sit <span class="nw">9–16&nbsp;mm</span> from their true centers of mass. Rather than passively feeding whole-scene frames into coarse tokens, Leap OS Preview uses agent-planned <b>active vision</b>: scripts run a fast overhead check for coarse routing, then actively bring wrist cameras within centimeters of precision targets—keyholes, charging ports, screw heads, bowl rims—from collision-free side and top viewpoints via forward kinematics and hand-eye calibration, tightening simulator-audited alignment on opaque targets to <span class="nw">0.2–1.2&nbsp;mm</span> on demand.</p>
         <p><b>Why remaining centimeter-scale errors rarely hurt success.</b> Where <span class="nw">8–25&nbsp;mm</span> error cannot be eliminated by extra views—due to glass refraction, clutter occlusion, or uneven mass—explicit code absorbs it through compliant mechanics and closed-loop verification rather than open-loop coordinate replay. Rolling parts self-center between closing fingers before clamping, lifted tools are re-observed in hand to measure actual tilt prior to handover or placement, and gripper-width plus joint-stall guards trigger immediate re-observation and retry on a miss. As a result, <i>Insert Tubes</i> scores <b>99.6</b> (99.3% full success) despite <span class="nw">~8–11&nbsp;mm</span> glass-tube drift, <i>Fasten Screws</i> reaches <b>96.7</b> (93.3% full success), and replacing runtime estimates with ground-truth in-hand poses offline on <i>Hang Mugs</i> changed only <span class="nw">2–6</span> out of 130 hangs.</p>
       </div>
-      <ul class="strip" style="margin-top:26px;padding-block:20px" aria-label="Simulator-audited RGB 3D perception errors and active-vision mitigation">
+      <ul class="strip" aria-label="Simulator-audited RGB 3D perception errors and active-vision mitigation">
         <li><b class="num">9–47&nbsp;mm</b><span>Simulator-audited RGB silhouette error: <span class="nw">9–25&nbsp;mm</span> single-view &amp; clutter, <span class="nw">30–47&nbsp;mm</span> single-ray stretch, <span class="nw">9–16&nbsp;mm</span> tool CoM offset</span></li>
         <li><b class="num">0.2–1.2&nbsp;mm</b><span>On-demand active vision (sim audit): close-up side + top wrist views tighten opaque alignment error to <span class="nw">0.6–1.2&nbsp;mm</span> (<span class="nw">0.13–0.37&nbsp;mm</span> on screw axes)</span></li>
         <li><b class="num">99.6 / 100</b><span>Closed-loop error absorption: even with <span class="nw">7.6–11&nbsp;mm</span> mask drift on transparent glass tubes, guarded contact &amp; retry checks reach 99.3% success</span></li>
@@ -616,7 +213,7 @@ footer p + p{margin-top:8px}
     </div>
 
     <div>
-      <div class="fig-h"><h3>All 46 task configurations</h3><small>34 TASKS ACROSS 4 SUITES · 12 GENERALIZATION TASKS SCORED IN STANDARD AND RANDOM MODE</small></div>
+      <div class="fig-h"><h3>All 46 task configurations</h3><small>Standard and randomized layouts for 12 of the 34 tasks</small></div>
       <div class="ctl">
         <div role="group" aria-label="Filter by suite" id="catfilter"><span class="lbl">Suite</span></div>
         <div role="group" aria-label="Sort order" id="sorter"><span class="lbl">Sort</span></div>
@@ -627,13 +224,10 @@ footer p + p{margin-top:8px}
   </div>
 </section>
 
-<!-- 03 SIM-TO-REAL -->
 <section class="sec" id="sim2real" aria-labelledby="s2r-h">
-  <span class="kicker">03 · Sim-to-Real</span>
-  <h2 id="s2r-h">One upper-layer program, minute-scale local calibration onto real hardware</h2>
-  <div class="prose">
-    <p>In RL and end-to-end neural policy training, simulator rendering quirks and contact artifacts get baked directly into opaque weights, causing steep Sim-to-Real degradation on physical arms. Because Leap OS Preview programs consume standard robot observations—RGB cameras, joint angles, gripper widths, and calibrated kinematics—<b>high-level discrete manipulation logic is cleanly decoupled from station-level physical parameters</b>, requiring zero neural retraining or demonstration recollection per workcell.</p>
-  </div>
+
+  <h2 id="s2r-h">Hardware transfer</h2>
+  <div class="prose"><p>Camera poses, tool geometry and contact thresholds can change when a program moves from simulation to a physical workcell. A local calibration layer handles these differences. The same high-level code reads RGB images, joint angles and gripper openings through a shared interface.</p></div>
 
   <figure class="fig">
     <svg class="dg wide" viewBox="0 0 1000 400" role="img" aria-labelledby="d4-t d4-d">
@@ -708,42 +302,37 @@ footer p + p{margin-top:8px}
   </figure>
 
   <div class="case" aria-labelledby="fast-h">
-    <div class="fig-h"><h3 id="fast-h">Hardware validation: UR12e precision fastener assembly &amp; PnP self-calibration</h3><small>SINGLE ARM · UR12E · THREE RGB CAMERAS · SHARED UPPER-LAYER CODE</small></div>
+    <div class="fig-h"><h3 id="fast-h">UR12e assembly and calibration</h3><small>One UR12e · Three RGB cameras</small></div>
     <div class="prose">
-      <p>This two-layer separation is validated on a physical UR12e workcell with a parallel-jaw gripper and three RGB cameras (two on side tripods and one on the wrist; <a href="#ur12e-demo" data-jump-play>video</a>). Perception localizes the fixture and fasteners; calibrated geometry, analytical inverse kinematics, and a guarded closed-loop planner then grasp, transport, align, and seat each part.</p>
-      <p>Simulation and the physical UR12e station <b>run the exact same upper-layer program</b> while only local calibration parameters differ. Built by a team member applying the Leap OS workflow in a robotics hackathon, the cell demonstrates rapid reproducibility and real-hardware deployment.</p>
+      <p>The <a href="#ur12e-demo" data-jump-play>UR12e demonstration</a> uses a parallel-jaw gripper, two side cameras and a wrist camera. The program localizes the fixture and fastener, then uses inverse kinematics to compute joint targets. The controller monitors contact as it grasps, moves, aligns and seats the fastener.</p>
+      <p>Our team built the workcell during a robotics hackathon. The simulation and hardware run the same high-level program with separate camera extrinsics and contact thresholds.</p>
     </div>
-    <ul class="strip" style="margin-top:12px;padding-block:20px" aria-label="UR12e multi-view PnP self-calibration and evaluation metrics">
+    <ul class="strip" aria-label="UR12e multi-view PnP self-calibration and evaluation metrics">
       <li><b class="num">1.2&nbsp;mm / 0.11°</b><span>Median camera error after multi-view PnP self-calibration across 140 perturbed-extrinsics episodes (down from <span class="nw">19.6&nbsp;mm / 1.83°</span> nominal)</span></li>
       <li><b class="num">≤0.14&nbsp;mm</b><span>Median fixture localization error reconstructed over 12 fixture landmarks</span></li>
       <li><b class="num">0 Stops / 0 Limits</b><span>All 24 evaluation episodes executed safely with zero protective stops and zero joint-limit violations</span></li>
     </ul>
-    <div class="pairbar"><span>The physical UR12e 1× real-time video (with synchronized simulation inset) is featured at the top of this report.</span><a class="vbtn" href="#ur12e-demo" data-jump-play>↑ Jump to Hero &amp; play hardware video</a></div>
+    <div class="pairbar"><span>The hardware demo includes a synchronized view of the program in simulation.</span><a class="vbtn" href="#ur12e-demo" data-jump-play>Play hardware demo ↑</a></div>
   </div>
 
   <div class="case" aria-labelledby="slots-h">
-    <div class="fig-h"><h3 id="slots-h">Industrial extension: dual-arm logistics carton packing</h3><small>HIGH-THROUGHPUT LOGISTICS · AGENT-EVOLVED SKILLS</small></div>
+    <div class="fig-h"><h3 id="slots-h">Bimanual carton closing</h3><small>Planned hardware study</small></div>
     <div class="prose">
-      <p>The same offline Robot-Use Agent workflow translates directly to high-throughput logistics packaging, such as bimanual shipping-box folding and closing. Rather than hand-coding brittle trajectories for each carton size, the agent decomposes packing into reusable skills—localizing box geometry and flap states from RGB views, coordinating both arms to fold the side flaps inward, and pairing one hold-down arm with a closing sweep for the major flaps—while autonomously refining approach arcs and contact margins in simulation. Once evolved, the compiled skill deploys across warehouse lines with brief local station calibration.</p>
+      <p>We plan to apply the same workflow to carton closing. The program would estimate the carton and flap geometry from RGB images. The arms would fold the two smaller flaps, then one hand would hold the far flap while the other closes the near one. Simulation would help select approach paths and contact margins.</p>
     </div>
   </div>
-
   <aside class="note roadmap" aria-labelledby="hw-h">
-    <span class="badge-m">HARDWARE SCOPE · LEAP OS</span>
-    <p id="hw-h"><b>Real-world deployment scope.</b> Physical validation in this report is demonstrated by the UR12e precision assembly hackathon proof-of-concept above; broader dual-arm hardware evaluations, including logistics packaging workflows, are part of the full Leap OS roadmap.</p>
+    <p id="hw-h">Physical validation in this report covers UR12e fastener assembly. Bimanual carton closing awaits hardware evaluation.</p>
   </aside>
 </section>
 
-<!-- 04 TWIN LOOPS & SIM LAB VS RL -->
 <section class="sec" id="workflow" aria-labelledby="wf-h">
-  <span class="kicker">04 · System Workflow &amp; Matched RL Study</span>
-  <h2 id="wf-h">Generalizable code runtime loop, offline state-restore compilation, and matched RL comparisons</h2>
-  <div class="prose">
-    <p>Development and runtime execution run as two completely separate loops: <b>within a runtime episode</b>, no LLM or VLM is called—the robot executes a compiled Python closed-loop program (frozen SAM 3 segmentation + active multi-view wrist geometry + contact and visual retry guards) that generalizes across randomized poses and disturbances; <b>between episodes during offline development</b>, the coding agent uses simulator state save-and-restore to rewind directly to pre-failure states, compare candidate fixes under identical conditions, and merge verified routines into a shared cross-task skill library.</p>
-  </div>
+
+  <h2 id="wf-h">Control and debugging</h2>
+  <div class="prose"><p>During execution, the program continually checks object pose, grip and contact feedback. During development, the agent restores the same pre-failure state and changes one parameter or decision at a time to compare outcomes.</p></div>
 
   <figure class="fig">
-    <div class="fig-h"><h3>Within an episode: the runtime loop</h3><small>RUNS ON THE ROBOT · MILLISECOND RESPONSE · ZERO LLM CALLS</small></div>
+    <div class="fig-h"><h3>The robot control loop</h3><small>Local control · No runtime LLM calls</small></div>
     <svg class="dg wide" viewBox="0 0 1000 252" role="img" aria-labelledby="d2a-t d2a-d">
       <title id="d2a-t">Closed-loop runtime workflow</title>
       <desc id="d2a-d">Four stages from left to right: 1 parse goal (objects and spatial relations), 2 active 3D vision (SAM 3 masks and active wrist views), 3 grasp and route plan (dual-arm kinematics and collision check), 4 guarded execution (contact and visual verification), then robot action. A feedback arrow runs from guarded execution back to active 3D vision: on a slip, a miss or an incomplete state the program re-observes and retries.</desc>
@@ -816,7 +405,7 @@ footer p + p{margin-top:8px}
   </figure>
 
   <figure class="fig">
-    <div class="fig-h"><h3>Development phase: offline compilation &amp; iteration loop</h3><small>AUTOMATED OFFLINE COMPILATION · ZERO HUMAN CODING IN THE LOOP</small></div>
+    <div class="fig-h"><h3>Offline compilation and iteration</h3><small>Automated compilation · No manual code edits</small></div>
     <svg class="dg wide" viewBox="0 0 1000 500" role="img" aria-labelledby="d2b-t d2b-d">
       <title id="d2b-t">Offline compilation and code-iteration loop during development</title>
       <desc id="d2b-d">A dashed boundary marks an automated offline compilation and code-iteration loop that runs across versions without human log-reading or policy-code edits between rounds. At the top, the coding agent reads traces, forms a hypothesis, writes state-restore tests, and rewrites and commits code; it drives all four stages: execute current program, self-diagnose bottleneck, run controlled simulator experiments, and merge reusable skills into the shared skill library.</desc>
@@ -957,16 +546,16 @@ footer p + p{margin-top:8px}
 
   <div id="lab">
     <aside class="note insight" aria-labelledby="ins-h">
-      <span class="note-k">Controlled study · Push T &amp; multi-stage tasks (vs. Reinforcement Learning)</span>
-      <h3 id="ins-h">In matched simulator studies, offline code compilation lowers wall-clock cost and improves real-world transferability</h3>
+
+      <h3 id="ins-h">Comparison with reinforcement learning</h3>
       <div class="vs" role="group" aria-label="Matched Push T study: reinforcement learning baseline against offline code compilation">
         <div class="vs-c rl"><span class="vs-l">Push T study · RL baseline</span><b class="num">5.0–7.5 h</b><p>end-to-end training wall-clock time for ~2M environment steps (~13,000 episodes; 33,000 stroke transitions across six Push T rounds) to reach 97.8% on matched held-out layouts.</p></div>
         <div class="vs-x" aria-hidden="true">vs.</div>
         <div class="vs-c code"><span class="vs-l">Push T study · offline code compilation</span><b class="num">2.05–3.43 h</b><p>end-to-end wall-clock time to compile &amp; validate a first working version (simulation plus agent coding; ~320 episodes in Push T) reaching <b>99.6%</b> on the same held-out set (v1.1 scores: 92.0 std / 93.3 rand).</p></div>
       </div>
-      <p><b>Wall-clock time and training compute advantage.</b> Comparing episode counts alone (~13,000 episodes / ~2M steps vs. ~320 episodes) can obscure the fact that vectorized RL steps run faster per rollout than an agent reasoning and editing code. Measured end-to-end in wall-clock time, however, offline code compilation (including simulation evaluation and coding iterations) reaches a working first version in <b><span class="nw">2.05–3.43 hours</span></b>, versus <b><span class="nw">5.0–7.5 hours</span></b> for an RL baseline running 2M steps—without sustained heavy training compute. In our matched <i>Push T</i> study, diagnosing overshoot from failure traces yielded an explicit rough-then-slow strategy at 99.6% (vs. 97.8% for RL); similarly, on single-mug picking, residual RL climbed from 78% to 93.3% over 2.56 million steps, whereas revising grasp geometry from trace inspection reached 99.7%.</p>
-      <p><b>Discrete strategy leaps on longer tasks.</b> On longer, contact-sensitive multi-stage tasks, step-by-step exploration noise (up to 33 million environment steps and 1.56 million residual transitions in our RL baselines) frequently dislodged objects from parallel-jaw grasps and struggled to discover discrete structural changes—such as detouring around a rack pole or anticipating a moving conveyor—where controlled simulator replays delivered <b>+14 to +48 point gains</b> within hundreds of episodes.</p>
-      <p><b>Why RL struggles with Sim-to-Real transfer—and why inspectable code transfers cleanly.</b> Over millions of simulator steps, RL policies readily overfit simulator-specific contact physics, friction parameters, actuator latency, and rendering artifacts; without heavy domain randomization and painstaking dynamics alignment, black-box weights transfer poorly to physical hardware and are opaque to debug when real-world discrepancies appear. By contrast, autonomous code evolution produces explicit modules built on calibrated kinematics, geometric constraints, and closed-loop guards—routines that can be audited, reused across tasks, and transparently tuned to physical calibration during Sim-to-Real deployment.</p>
+      <p><b>Development time.</b> The time to first program includes simulation, coding and validation. In Push T, a coarse push followed by a measured correction succeeded on 99.6% of held-out trials, compared with 97.8% for the RL baseline. In a separate cup-grasping test, residual RL improved from 78% to 93.3% after 2.56 million environment steps. The code approach reached 99.7% after a change to grasp geometry.</p>
+      <p><b>Long-horizon tasks.</b> Exploratory motions can dislodge an object from a parallel gripper. Our RL baseline accumulated 33 million environment steps and 1.56 million residual transitions. On selected tasks requiring detours or early interception, replaying saved states for a few hundred trials improved scores by 14 to 48 points.</p>
+      <p><b>Hardware adaptation.</b> Friction, contact, actuator delays and camera appearance differ between simulation and hardware. Explicit geometry, motion checks and recovery conditions let engineers inspect those differences, tune local parameters and reuse the same functions in other tasks.</p>
       <ul class="skills" aria-label="Examples from the shared skill library">
         <li>Active wrist viewpoints</li><li>Collision-free arcs</li><li>Guarded contact checks</li><li>Bimanual handovers</li>
       </ul>
@@ -988,7 +577,7 @@ footer p + p{margin-top:8px}
           </svg>
         </div>
         <div class="txt">
-          <h3>Method 1: Parameter plateau sweeps</h3>
+          <h3>Parameter sweeps</h3>
           <p>Restore an exact pre-contact state, sweep one controller parameter, and pick the <b>center of a broad success range</b> rather than a fragile simulator boundary—used for screw descent per turn and mug detour margins.</p>
         </div>
       </article>
@@ -1008,7 +597,7 @@ footer p + p{margin-top:8px}
           </svg>
         </div>
         <div class="txt">
-          <h3>Method 2: Same-state counterfactual replays</h3>
+          <h3>Replays from the same state</h3>
           <p>Test multiple candidate grasps, detour arcs, or multi-stage push strategies from the identical saved state—eliminating layout variance to compare structural code changes directly.</p>
         </div>
       </article>
@@ -1021,44 +610,42 @@ footer p + p{margin-top:8px}
     </ul>
   </div>
 
-  <div class="case">
-    <h3>Compilation case 1: Hang Mugs (isolating earliest pole-collision root cause)</h3>
+  <div class="case experiment">
+    <h3>Hang Mugs: obstacle avoidance</h3>
     <div class="prose">
       <p>Early revisions focused on how the mug handle slides onto the peg. Failure replays revealed that the real bottleneck occurred earlier: mugs were knocked loose mid-swing when they clipped the central rack pole. Adding a clearance check—routing through an exterior waypoint whenever the direct arc passes too close to the pole—eliminated mid-turn drops (<b>37 → 0</b>) and lifted the standard-mode score to <b>90.5</b>.</p>
     </div>
     <div class="pair">
-      <figure><div class="vhead"><span>Before detour rule</span><span class="sc">40 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_fail.mp4" poster="assets/hang-mugs/episode_0000018_cam_head_fail.jpg" muted playsinline controls preload="metadata" aria-label="Hang Mugs before the detour rule, overhead camera"></video></figure>
-      <figure><div class="vhead"><span>With detour rule</span><span class="sc win">100 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_success.mp4" poster="assets/hang-mugs/episode_0000018_cam_head_success.jpg" muted playsinline controls preload="metadata" aria-label="Hang Mugs with the detour rule, overhead camera"></video></figure>
+      <figure><div class="vhead"><span>Before detour rule</span><span class="sc">40 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_fail.mp4" poster="assets/hang-mugs/episode_0000018_cam_head_fail.jpg" muted playsinline controls preload="none" aria-label="Hang Mugs before the detour rule, overhead camera"></video></figure>
+      <figure><div class="vhead"><span>With detour rule</span><span class="sc win">100 / 100</span></div><video src="assets/hang-mugs/episode_0000018_cam_head_success.mp4" poster="assets/hang-mugs/episode_0000018_cam_head_success.jpg" muted playsinline controls preload="none" aria-label="Hang Mugs with the detour rule, overhead camera"></video></figure>
     </div>
     <div class="pairbar"><span>Same layout, overhead camera. On the swing toward the second peg, the evolved skill detects that the direct path passes too close to the pole and takes a wider exterior arc.</span><button class="vbtn" type="button" data-play>Play both from start</button></div>
   </div>
 
-  <div class="case">
-    <h3>Compilation case 2: Push T (compiling rough-then-slow push to 99.6% in 2.05–3.43 h vs. 2M-step RL)</h3>
+  <div class="case experiment">
+    <h3>Push T: staged pushing</h3>
     <div class="pair">
-      <figure><div class="vhead"><span>Before (single open-loop push)</span><span class="sc">0 / 100</span></div><video src="assets/push-t/V2R-s112-10.mp4" poster="assets/push-t/V2R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T, earlier version, held-out layout"></video></figure>
-      <figure><div class="vhead"><span>After (stop-short + re-observe nudge)</span><span class="sc win">100 / 100</span></div><video src="assets/push-t/V3R-s112-10.mp4" poster="assets/push-t/V3R-s112-10.jpg" muted playsinline controls preload="metadata" aria-label="Push T, after the lab round, same held-out layout"></video></figure>
+      <figure><div class="vhead"><span>Before (single open-loop push)</span><span class="sc">0 / 100</span></div><video src="assets/push-t/V2R-s112-10.mp4" poster="assets/push-t/V2R-s112-10.jpg" muted playsinline controls preload="none" aria-label="Push T, earlier version, held-out layout"></video></figure>
+      <figure><div class="vhead"><span>After (stop-short + re-observe nudge)</span><span class="sc win">100 / 100</span></div><video src="assets/push-t/V3R-s112-10.mp4" poster="assets/push-t/V3R-s112-10.jpg" muted playsinline controls preload="none" aria-label="Push T, after the lab round, same held-out layout"></video></figure>
     </div>
     <div class="pairbar"><span>Same held-out layout. The old single push overshoots and never recovers; the evolved version stops short on purpose, re-observes, and finishes with a slow precision nudge.</span><button class="vbtn" type="button" data-play>Play both from start</button></div>
   </div>
 
-  <div class="case">
-    <h3>Compilation case 3: Put Bottles into Dustbin (safe exterior arc around upright distractors)</h3>
+  <div class="case experiment">
+    <h3>Bottle handovers and obstacle avoidance</h3>
     <div class="pair">
-      <figure><div class="vhead"><span>Unchecked high route</span><span class="sc">25 / 100</span></div><video src="assets/bottle-routes/V3R.mp4" poster="assets/bottle-routes/V3R.jpg" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin with an unchecked high route"></video></figure>
-      <figure><div class="vhead"><span>Safe exterior arc</span><span class="sc win">100 / 100</span></div><video src="assets/bottle-routes/V4R.mp4" poster="assets/bottle-routes/V4R.jpg" muted playsinline controls preload="metadata" aria-label="Put Bottles into Dustbin with a safe exterior arc"></video></figure>
+      <figure><div class="vhead"><span>Unchecked high route</span><span class="sc">25 / 100</span></div><video src="assets/bottle-routes/V3R.mp4" poster="assets/bottle-routes/V3R.jpg" muted playsinline controls preload="none" aria-label="Put Bottles into Dustbin with an unchecked high route"></video></figure>
+      <figure><div class="vhead"><span>Safe exterior arc</span><span class="sc win">100 / 100</span></div><video src="assets/bottle-routes/V4R.mp4" poster="assets/bottle-routes/V4R.jpg" muted playsinline controls preload="none" aria-label="Put Bottles into Dustbin with a safe exterior arc"></video></figure>
     </div>
     <div class="pairbar"><span>Same layout. The high approach tips over a standing bottle; the exterior arc leaves it upright, and every bottle ends up in the bin.</span><button class="vbtn" type="button" data-play>Play both from start</button></div>
   </div>
 </section>
 
-<!-- 05 OPEN FRONTIERS -->
 <section class="sec" id="limits" aria-labelledby="lim-h">
-  <span class="kicker">05 · Scope &amp; Open Frontiers</span>
-  <h2 id="lim-h">Known boundaries and three open frontiers</h2>
-  <div class="prose">
-    <p>Leap OS Preview establishes our code-space offline skill-evolution foundation across 34 simulated dual-arm tasks (four suites) and physical UR12e validation. Performance remains uneven on tightly cluttered long-horizon manipulation (for example, <i>Organize Table</i> at 71.5 / 24.0% full success and randomized <i>Sweep Blocks</i> at 41.3), and scaling toward unstructured real-world deployment opens three core frontiers.</p>
-  </div>
+
+  <h2 id="lim-h">Limitations</h2>
+  <div class="prose"><p>Errors can compound in cluttered scenes and long tasks. Organize Table scored 71.5 with a 24.0% full success rate. Sweep Blocks scored 41.3 in randomized layouts. Three priorities follow from these limitations.</p></div>
+
   <div class="limits">
     <ol>
       <li><span><b>Instantaneous adaptation in dynamic human environments.</b> Each compiled program currently targets structured workspaces via guarded checks and recovery branches. Reacting instantaneously when the scene shifts mid-motion—such as a person reaching into the workspace or moving a container on the fly—will require combining interruptible low-level reflexes with selective online replanning.</span></li>
@@ -1068,13 +655,13 @@ footer p + p{margin-top:8px}
   </div>
 </section>
 
-</main>
-
-<footer>
-  <div class="wrap">
-    <p>Leap OS Preview · English Version (<a href="zh.html" lang="zh-CN">中文版</a>)</p>
-    <p>Evaluation: RoboDojo-Sim Verified (v1.1) evaluator across 34 tasks / 46 configurations of the four benchmark suites (mean score 90.91; suite-averaged full success 86.6%). Reference baselines verified from <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a> (Dec 2026): Era0, WorldScape-R²SI, SOLVE*, Mibot-RUA*, and HexaShell*. Offline skill evolution differs from the current online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</p>
+  <div class="sources">Evaluation: RoboDojo-Sim Verified (v1.1) evaluator across 34 tasks / 46 configurations of the four benchmark suites (mean score 90.91; suite-averaged full success 86.6%). Reference baselines verified from <a href="https://robodojo-benchmark.com/leaderboard?bench=sim" target="_blank" rel="noopener">robodojo-benchmark.com</a> (Dec 2026): Era0, WorldScape-R²SI, SOLVE*, Mibot-RUA*, and HexaShell*. Offline skill evolution differs from the current online-only <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en" target="_blank" rel="noopener">Agent Track protocol</a>.</div>
   </div>
+</main>
+<footer class="page">
+  <a href="../?lang=en#home" class="brand" data-worldleap>WorldLeap</a>
+  <span class="mono">Leap OS Preview &nbsp; / &nbsp; Research</span>
+  <a href="#introduction">Back to top ↑</a>
 </footer>
 
 <div id="tip" role="tooltip" hidden></div>
